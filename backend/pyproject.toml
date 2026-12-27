@@ -19,5 +19,7 @@ ignore = ["B008"] # Depends() em argumentos é o padrão do FastAPI
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Permite rodar tanto "pytest" quanto "python -m pytest".
+pythonpath = ["."]
 addopts = "-n 4"
 filterwarnings = ["ignore:Using `httpx`"]
