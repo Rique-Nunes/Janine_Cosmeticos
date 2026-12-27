@@ -1,0 +1,92 @@
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { ArteProduto } from "@/components/arte-produto";
+import { GradeProdutos } from "@/components/card-produto";
+import { lerCategorias, lerProdutos } from "@/lib/api-servidor";
+
+export default async function Inicio() {
+  const [categorias, destaques, ofertas] = await Promise.all([
+    lerCategorias(),
+    lerProdutos({ destaque: "true", por_pagina: "8" }),
+    lerProdutos({ ofertas: "true", por_pagina: "4" }),
+  ]);
+  // Sem destaques marcados no painel, mostra os mais recentes.
+  const vitrine = destaques.total > 0 ? destaques : await lerProdutos({ por_pagina: "8" });
+
+  return (
+    <>
+      <section className="bg-coral">
+        <div className="largura grid items-center gap-8 py-10 md:py-16 lg:grid-cols-[1.100fr_1fr]">
+          <div>
+            <h1 className="text-[clamp(2.750rem,7vw,5.500rem)] leading-[0.950] font-bold tracking-[-0.045em]">
+              Beleza para todas as suas versões
+            </h1>
+            <p className="mt-6 max-w-md text-lg">
+              Maquiagem, cabelos, perfumes, cuidados com a pele e aparelhos, escolhidos para o seu dia a dia.
+            </p>
+            <Link href="/produtos" className="botao botao-escuro mt-8">
+              Ver produtos <ArrowRight aria-hidden className="size-4" />
+            </Link>
+          </div>
+          <div aria-hidden className="grid h-64 grid-cols-3 gap-3 md:h-80 lg:h-[26rem]">
+            <ArteProduto categoria="maquiagem" className="h-full w-full rounded-t-[8rem] rounded-b-[2rem]" />
+            <div className="grid min-h-0 grid-rows-[1fr_1.400fr] gap-3">
+              <ArteProduto categoria="cabelos" className="h-full w-full rounded-full" />
+              <ArteProduto categoria="aparelhos" className="h-full w-full rounded-cartao" />
+            </div>
+            <ArteProduto categoria="skincare" className="h-full w-full rounded-t-[2rem] rounded-b-[8rem]" />
+          </div>
+        </div>
+      </section>
+
+      {categorias.length > 0 && (
+        <section className="largura mt-14 md:mt-20">
+          <h2 className="text-3xl md:text-4xl">O que você procura hoje?</h2>
+          <ul className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {categorias.map((c) => (
+              <li key={c.id} className="last:odd:max-sm:col-span-2">
+                <Link href={`/categoria/${c.slug}`} className="group block">
+                  <ArteProduto
+                    categoria={c.nome}
+                    className="h-36 w-full rounded-cartao transition-[border-radius] duration-300 group-hover:rounded-[4.500rem] md:h-44"
+                  />
+                  <span className="mt-3 block font-titulo text-lg font-semibold">{c.nome}</span>
+                  {c.descricao && <span className="block text-sm text-suave">{c.descricao}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="largura mt-16 md:mt-24">
+        <TituloSecao titulo={destaques.total > 0 ? "Destaques" : "Novidades"} href="/produtos" />
+        {vitrine.total > 0 ? (
+          <GradeProdutos produtos={vitrine.itens} />
+        ) : (
+          <p className="cartao p-8 text-suave">Os produtos chegam em breve. Volte logo!</p>
+        )}
+      </section>
+
+      {ofertas.total > 0 && (
+        <section className="mt-16 bg-areia py-14 md:mt-24 md:py-20">
+          <div className="largura">
+            <TituloSecao titulo="Ofertas" href="/ofertas" />
+            <GradeProdutos produtos={ofertas.itens} />
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
+function TituloSecao({ titulo, href }: { titulo: string; href: string }) {
+  return (
+    <div className="mb-7 flex items-end justify-between gap-4">
+      <h2 className="text-3xl md:text-4xl">{titulo}</h2>
+      <Link href={href} className="link shrink-0 py-1 text-[0.9375rem]">
+        Ver tudo<span className="sr-only"> em {titulo}</span>
+      </Link>
+    </div>
+  );
+}

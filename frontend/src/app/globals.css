@@ -1,0 +1,174 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-branco: #ffffff;
+
+  /* Marca */
+  --color-cacau: #382820;
+  --color-cafe: #593d32;
+  --color-coral: #e98576;
+  --color-coral-forte: #dd7363;
+  --color-creme: #fdfbf9;
+  --color-areia: #f0e8e0;
+  --color-linha: #e5d9ce;
+
+  /* Texto secundário e destaque, com contraste AA sobre creme e areia */
+  --color-suave: #6f5b51;
+  --color-brasa: #a2432f;
+  --color-folha: #3f6247;
+
+  --font-sans: var(--fonte-texto), system-ui, sans-serif;
+  --font-titulo: var(--fonte-titulo), var(--fonte-texto), sans-serif;
+
+  --radius-cartao: 1.25rem;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-padding-top: 9rem;
+  }
+
+  body {
+    background: var(--color-creme);
+    color: var(--color-cacau);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-titulo);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  summary,
+  label:has(input[type="checkbox"], input[type="radio"]) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brasa);
+    outline-offset: 2px;
+  }
+
+  dialog::backdrop {
+    background: rgb(56 40 32 / 0.45);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@utility largura {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+
+@utility botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.875rem;
+  padding: 0.625rem 1.5rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  text-align: center;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+}
+
+@utility botao-coral {
+  background: var(--color-coral);
+  color: var(--color-cacau);
+
+  &:hover:not(:disabled) {
+    background: var(--color-coral-forte);
+  }
+}
+
+@utility botao-escuro {
+  background: var(--color-cacau);
+  color: var(--color-branco);
+
+  &:hover:not(:disabled) {
+    background: var(--color-cafe);
+  }
+}
+
+@utility botao-claro {
+  border: 1px solid var(--color-linha);
+  background: var(--color-branco);
+  color: var(--color-cacau);
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-cafe);
+  }
+}
+
+@utility entrada {
+  width: 100%;
+  min-height: 2.875rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid #a8968b;
+  border-radius: 0.75rem;
+  background: var(--color-branco);
+  color: var(--color-cacau);
+  /* 16px evita o zoom automático do iPhone ao focar */
+  font-size: 1rem;
+
+  &::placeholder {
+    color: #8a766b;
+  }
+
+  &:hover {
+    border-color: var(--color-cafe);
+  }
+
+  &[aria-invalid="true"] {
+    border-color: var(--color-brasa);
+  }
+}
+
+@utility cartao {
+  border: 1px solid var(--color-linha);
+  border-radius: var(--radius-cartao);
+  background: var(--color-branco);
+}
+
+@utility link {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-coral);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+
+  &:hover {
+    text-decoration-color: var(--color-cacau);
+  }
+}

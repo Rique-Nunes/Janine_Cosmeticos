@@ -4,3 +4,6 @@ docker-compose.yml
 # Arquivos de ambiente
 .env
 .env.*
+
+# O modelo, sem segredos, entra no repositório
+!.env.example

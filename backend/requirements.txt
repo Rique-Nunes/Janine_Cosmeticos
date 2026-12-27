@@ -1,0 +1,12 @@
+alembic==1.20.1
+fastapi==0.169.0
+httpx==0.29.0
+pillow==13.0.0
+psycopg[binary]==3.3.11
+pwdlib[argon2]==0.4.2
+pydantic[email]==2.14.4
+pydantic-settings==2.16.4
+PyJWT[crypto]==2.15.1
+python-multipart==0.0.37
+SQLAlchemy==2.1.10
+uvicorn[standard]==0.58.0

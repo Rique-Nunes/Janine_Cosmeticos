@@ -1,34 +1,54 @@
-services:
-  janine-db:
-    image: mariadb:10.11
-    container_name: janine-db
-    restart: always
-    environment:
-      - MARIADB_ROOT_PASSWORD=janine_root_secret
-      - MARIADB_DATABASE=janine_comercios
-      - MARIADB_USER=janine_user
-      - MARIADB_PASSWORD=janine_pass_123
-    volumes:
-      - janine_db_data:/var/lib/mysql
-      - ./database/janine_comercios.sql:/docker-entrypoint-initdb.d/init.sql:ro
+# Site completo em uma máquina com Docker, sem Traefik: http://localhost:8080
+# Uso: POSTGRES_PASSWORD=<senha> docker compose -f docker-compose.standalone.yml up --build
+name: janine
 
-  janine-cosmeticos:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: janine-cosmeticos:latest
-    container_name: janine-cosmeticos
-    restart: always
-    depends_on:
-      - janine-db
-    ports:
-      - "8080:80"
+services:
+  banco:
+    image: postgres:16-alpine
+    restart: unless-stopped
     environment:
-      - DB_HOST=janine-db
-      - DB_USER=janine_user
-      - DB_PASSWORD=janine_pass_123
-      - DB_NAME=janine_comercios
-      - DB_PORT=3306
+      POSTGRES_USER: janine
+      POSTGRES_DB: janine
+      # Só letras e números: a senha também entra em DATABASE_URL.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+    volumes:
+      - banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U janine -d janine"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      banco:
+        condition: service_healthy
+    environment:
+      AMBIENTE: ${AMBIENTE:-desenvolvimento}
+      DATABASE_URL: postgresql+psycopg://janine:${POSTGRES_PASSWORD}@banco:5432/janine
+      URL_PUBLICA: ${URL_PUBLICA:-http://localhost:8080}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_REMETENTE: ${EMAIL_REMETENTE:-Janine Cosméticos <onboarding@resend.dev>}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    volumes:
+      - media:/srv/media
+
+  site:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_URL_SITE: ${URL_PUBLICA:-http://localhost:8080}
+        API_INTERNAL_URL: http://api:8000
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:3000"
 
 volumes:
-  janine_db_data:
+  banco:
+  media:
