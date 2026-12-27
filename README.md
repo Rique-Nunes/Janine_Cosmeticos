@@ -57,6 +57,8 @@ npm run lint
 npm run build
 ```
 
+A cada envio para a `main`, o GitHub repete essas checagens, monta as imagens Docker e testa o site no ar ([`verificar.yml`](.github/workflows/verificar.yml)). Ele não publica nada na VPS.
+
 ## Publicar na VPS
 
 O `docker-compose.yml` da VPS contém outros projetos e fica fora do Git. Edite-o direto no servidor, **depois de fazer uma cópia dele**.

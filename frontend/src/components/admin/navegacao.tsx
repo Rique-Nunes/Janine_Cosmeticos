@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Boxes, ExternalLink, LayoutGrid, LogOut, Package, Tags } from "lucide-react";
+import { Boxes, ExternalLink, LayoutGrid, LogOut, Package, Store, Tags } from "lucide-react";
 import { api } from "@/lib/api";
 import { irComCargaCompleta } from "@/lib/navegar";
 import { Logo } from "../logo";
@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/admin/produtos", rotulo: "Produtos", Icone: Package },
   { href: "/admin/categorias", rotulo: "Categorias", Icone: Tags },
   { href: "/admin/estoque", rotulo: "Estoque", Icone: Boxes },
+  { href: "/admin/loja", rotulo: "Loja", Icone: Store },
 ];
 
 export function Navegacao({ nome }: { nome: string }) {

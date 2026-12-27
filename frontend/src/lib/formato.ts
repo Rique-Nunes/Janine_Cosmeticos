@@ -33,6 +33,18 @@ export function mascaraTelefone(texto: string) {
   return `(${n.slice(0, 2)}) ${n.slice(2, corte)}${n.length > corte ? `-${n.slice(corte)}` : ""}`;
 }
 
+/** Aceita também o CNPJ com letras. */
+export function mascaraCnpj(texto: string) {
+  return texto
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, 14)
+    .replace(/^(.{2})(.)/, "$1.$2")
+    .replace(/^(.{6})(.)/, "$1.$2")
+    .replace(/^(.{10})(.)/, "$1/$2")
+    .replace(/^(.{15})(.)/, "$1-$2");
+}
+
 /** Aceita "39,90" e "1.299,90"; devolve no formato da API. */
 export function lerPreco(texto: string) {
   const limpo = texto.trim();

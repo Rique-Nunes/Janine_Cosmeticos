@@ -259,6 +259,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/loja": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver Loja */
+        get: operations["ver_loja_api_loja_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/paginas/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver Pagina */
+        get: operations["ver_pagina_api_paginas__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/loja": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver Configuracao */
+        get: operations["ver_configuracao_api_admin_loja_get"];
+        /** Salvar Configuracao */
+        put: operations["salvar_configuracao_api_admin_loja_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/carrinho": {
         parameters: {
             query?: never;
@@ -359,6 +411,60 @@ export interface paths {
         post?: never;
         /** Excluir Endereco */
         delete: operations["excluir_endereco_api_conta_enderecos__endereco_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conta/senha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trocar Senha */
+        post: operations["trocar_senha_api_conta_senha_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conta/dados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baixar Dados */
+        get: operations["baixar_dados_api_conta_dados_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conta/excluir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Excluir Conta
+         * @description Apaga a conta e, em cascata, sessões, endereços e carrinho.
+         */
+        post: operations["excluir_conta_api_conta_excluir_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -691,6 +797,88 @@ export interface components {
              */
             total_produtos: number;
         };
+        /** ConfiguracaoLojaDados */
+        ConfiguracaoLojaDados: {
+            /**
+             * Razao Social
+             * @default
+             */
+            razao_social: string;
+            /**
+             * Cnpj
+             * @default
+             */
+            cnpj: string;
+            /**
+             * Whatsapp
+             * @default
+             */
+            whatsapp: string;
+            /**
+             * Email
+             * @default
+             */
+            email: string;
+            /**
+             * Instagram
+             * @default
+             */
+            instagram: string;
+            /**
+             * Facebook
+             * @default
+             */
+            facebook: string;
+            /**
+             * Endereco
+             * @default
+             */
+            endereco: string;
+            /**
+             * Horario
+             * @default
+             */
+            horario: string;
+            /**
+             * Privacidade
+             * @default
+             */
+            privacidade: string;
+            /**
+             * Trocas
+             * @default
+             */
+            trocas: string;
+            /**
+             * Entrega
+             * @default
+             */
+            entrega: string;
+        };
+        /** DadosExportados */
+        DadosExportados: {
+            /** Nome */
+            nome: string;
+            /** Email */
+            email: string;
+            /** Telefone */
+            telefone: string | null;
+            /** Cpf */
+            cpf: string | null;
+            /**
+             * Conta Criada Em
+             * Format: date-time
+             */
+            conta_criada_em: string;
+            /** Email Confirmado Em */
+            email_confirmado_em: string | null;
+            /** Entra Com Google */
+            entra_com_google: boolean;
+            /** Enderecos */
+            enderecos: components["schemas"]["EnderecoOut"][];
+            /** Carrinho */
+            carrinho: components["schemas"]["ItemExportado"][];
+        };
         /** DashboardOut */
         DashboardOut: {
             /** Produtos Ativos */
@@ -778,6 +966,14 @@ export interface components {
             /** Estoque Minimo */
             estoque_minimo: number;
         };
+        /**
+         * ExcluirContaIn
+         * @description Senha da conta ou, para quem só entra com Google, o próprio e-mail.
+         */
+        ExcluirContaIn: {
+            /** Confirmacao */
+            confirmacao: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -790,6 +986,22 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** ItemExportado */
+        ItemExportado: {
+            /** Produto */
+            produto: string;
+            /** Variacao */
+            variacao: string;
+            /** Quantidade */
+            quantidade: number;
+        };
+        /** LinkPagina */
+        LinkPagina: {
+            /** Slug */
+            slug: string;
+            /** Titulo */
+            titulo: string;
+        };
         /** LoginIn */
         LoginIn: {
             /**
@@ -799,6 +1011,51 @@ export interface components {
             email: string;
             /** Senha */
             senha: string;
+        };
+        /** LojaOut */
+        LojaOut: {
+            /**
+             * Razao Social
+             * @default
+             */
+            razao_social: string;
+            /**
+             * Cnpj
+             * @default
+             */
+            cnpj: string;
+            /**
+             * Whatsapp
+             * @default
+             */
+            whatsapp: string;
+            /**
+             * Email
+             * @default
+             */
+            email: string;
+            /**
+             * Instagram
+             * @default
+             */
+            instagram: string;
+            /**
+             * Facebook
+             * @default
+             */
+            facebook: string;
+            /**
+             * Endereco
+             * @default
+             */
+            endereco: string;
+            /**
+             * Horario
+             * @default
+             */
+            horario: string;
+            /** Paginas */
+            paginas: components["schemas"]["LinkPagina"][];
         };
         /** Mensagem */
         Mensagem: {
@@ -883,6 +1140,15 @@ export interface components {
             pagina: number;
             /** Paginas */
             paginas: number;
+        };
+        /** PaginaTexto */
+        PaginaTexto: {
+            /** Slug */
+            slug: string;
+            /** Titulo */
+            titulo: string;
+            /** Texto */
+            texto: string;
         };
         /**
          * Papel
@@ -1048,6 +1314,13 @@ export interface components {
         TokenIn: {
             /** Token */
             token: string;
+        };
+        /** TrocarSenhaIn */
+        TrocarSenhaIn: {
+            /** Senha Atual */
+            senha_atual: string;
+            /** Senha Nova */
+            senha_nova: string;
         };
         /** UsuarioOut */
         UsuarioOut: {
@@ -1583,6 +1856,110 @@ export interface operations {
             };
         };
     };
+    ver_loja_api_loja_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LojaOut"];
+                };
+            };
+        };
+    };
+    ver_pagina_api_paginas__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: "privacidade" | "trocas" | "entrega";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaTexto"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ver_configuracao_api_admin_loja_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracaoLojaDados"];
+                };
+            };
+        };
+    };
+    salvar_configuracao_api_admin_loja_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfiguracaoLojaDados"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracaoLojaDados"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ver_api_carrinho_get: {
         parameters: {
             query?: never;
@@ -1833,6 +2210,90 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trocar_senha_api_conta_senha_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrocarSenhaIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mensagem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    baixar_dados_api_conta_dados_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DadosExportados"];
+                };
+            };
+        };
+    };
+    excluir_conta_api_conta_excluir_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExcluirContaIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

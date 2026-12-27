@@ -1,11 +1,11 @@
 import { Cabecalho } from "@/components/cabecalho";
 import { LojaProvider } from "@/components/loja";
 import { Rodape } from "@/components/rodape";
-import { lerCategorias } from "@/lib/api-servidor";
+import { lerCategorias, lerLoja } from "@/lib/api-servidor";
 
 export default async function LojaLayout({ children }: { children: React.ReactNode }) {
   // Sem as categorias o site ainda abre: o menu mostra só os links fixos.
-  const categorias = await lerCategorias().catch(() => []);
+  const [categorias, loja] = await Promise.all([lerCategorias().catch(() => []), lerLoja()]);
   return (
     <LojaProvider>
       <a
@@ -18,7 +18,7 @@ export default async function LojaLayout({ children }: { children: React.ReactNo
       <main id="conteudo" className="flex-1">
         {children}
       </main>
-      <Rodape categorias={categorias} />
+      <Rodape categorias={categorias} loja={loja} />
     </LojaProvider>
   );
 }

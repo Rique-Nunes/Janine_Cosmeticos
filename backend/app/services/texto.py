@@ -27,6 +27,19 @@ def so_digitos(texto: str) -> str:
     return re.sub(r"\D", "", texto)
 
 
+def cnpj_valido(cnpj: str) -> bool:
+    """Aceita também o CNPJ com letras: cada caractere vale o código ASCII menos 48."""
+    if not re.fullmatch(r"[A-Z0-9]{12}[0-9]{2}", cnpj) or len(set(cnpj)) == 1:
+        return False
+    valores = [ord(c) - 48 for c in cnpj]
+    for tamanho in (12, 13):
+        pesos = [(tamanho - 1 - i) % 8 + 2 for i in range(tamanho)]
+        resto = sum(v * p for v, p in zip(valores[:tamanho], pesos, strict=True)) % 11
+        if valores[tamanho] != (0 if resto < 2 else 11 - resto):
+            return False
+    return True
+
+
 def cpf_valido(cpf: str) -> bool:
     if len(cpf) != 11 or len(set(cpf)) == 1:
         return False

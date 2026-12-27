@@ -74,7 +74,7 @@ export function FormularioEntrar({ google, proximo, erroInicial }: Acesso & { er
   );
 }
 
-export function FormularioCadastro({ google, proximo }: Acesso) {
+export function FormularioCadastro({ google, proximo, temPrivacidade }: Acesso & { temPrivacidade: boolean }) {
   const router = useRouter();
   const { recarregar, avisar } = useLoja();
   const { enviando, erro, campos, enviar } = useEnvio();
@@ -111,6 +111,15 @@ export function FormularioCadastro({ google, proximo }: Acesso) {
         <button disabled={enviando} className="botao botao-coral w-full">
           {enviando ? "Criando conta…" : "Criar conta"}
         </button>
+        {temPrivacidade && (
+          <p className="text-[0.9375rem] text-suave">
+            Saiba como usamos seus dados na{" "}
+            <Link href="/politicas/privacidade" className="link text-cacau">
+              política de privacidade
+            </Link>
+            .
+          </p>
+        )}
       </form>
       <p className="mt-6">
         Já tem conta?{" "}

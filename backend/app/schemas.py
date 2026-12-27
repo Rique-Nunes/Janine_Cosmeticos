@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal
@@ -11,10 +12,11 @@ from pydantic import (
     Field,
     StringConstraints,
     model_validator,
+    validate_email,
 )
 
 from app.models import Papel, TipoMovimentacao
-from app.services.texto import cpf_valido, so_digitos
+from app.services.texto import cnpj_valido, cpf_valido, so_digitos
 
 
 def _texto(maximo: int, minimo: int = 1):
@@ -35,6 +37,31 @@ def _telefone(valor: str) -> str:
     if len(valor) not in (10, 11):
         raise ValueError("Telefone deve ter DDD e número")
     return valor
+
+
+def _email_ou_vazio(valor: str) -> str:
+    valor = valor.strip()
+    return validate_email(valor)[1].lower() if valor else ""
+
+
+def _cnpj(valor: str) -> str:
+    valor = re.sub(r"[^A-Z0-9]", "", valor.upper())
+    if valor and not cnpj_valido(valor):
+        raise ValueError("CNPJ inválido")
+    return valor
+
+
+def _perfil_social(maximo: int):
+    """Aceita @nome, nome ou o endereço completo do perfil e guarda só o nome."""
+
+    def validar(valor: str) -> str:
+        nome = re.sub(r"^(https?://)?(www\.|m\.)?(instagram|facebook)\.com/", "", valor.strip())
+        nome = nome.split("?")[0].strip("/").removeprefix("@")
+        if nome and not re.fullmatch(rf"[A-Za-z0-9._-]{{1,{maximo}}}", nome):
+            raise ValueError("Informe só o nome do perfil, como @janinecosmeticos")
+        return nome
+
+    return validar
 
 
 def _cep(valor: str) -> str:
@@ -111,6 +138,17 @@ class PerfilIn(BaseModel):
     nome: _texto(120, 2)
     telefone: Annotated[Annotated[str, AfterValidator(_telefone)] | None, Vazio] = None
     cpf: Annotated[Annotated[str, AfterValidator(_cpf)] | None, Vazio] = None
+
+
+class TrocarSenhaIn(BaseModel):
+    senha_atual: Annotated[str, Field(min_length=1, max_length=128)]
+    senha_nova: Senha
+
+
+class ExcluirContaIn(BaseModel):
+    """Senha da conta ou, para quem só entra com Google, o próprio e-mail."""
+
+    confirmacao: Annotated[str, Field(min_length=1, max_length=254)]
 
 
 class EnderecoIn(BaseModel):
@@ -389,3 +427,60 @@ class DashboardOut(BaseModel):
     clientes: int
     alertas: list[EstoqueLinha]
     movimentacoes: list[MovimentacaoOut]
+
+
+# Dados da loja
+
+
+TextoLongo = Annotated[str, StringConstraints(strip_whitespace=True, max_length=30000)]
+
+
+class ContatosLoja(Saida):
+    razao_social: _texto(150, 0) = ""
+    cnpj: Annotated[str, AfterValidator(_cnpj)] = ""
+    whatsapp: Annotated[str, AfterValidator(lambda v: _telefone(v) if v.strip() else "")] = ""
+    email: Annotated[str, AfterValidator(_email_ou_vazio)] = ""
+    instagram: Annotated[str, AfterValidator(_perfil_social(30))] = ""
+    facebook: Annotated[str, AfterValidator(_perfil_social(50))] = ""
+    endereco: _texto(250, 0) = ""
+    horario: _texto(150, 0) = ""
+
+
+class ConfiguracaoLojaDados(ContatosLoja):
+    privacidade: TextoLongo = ""
+    trocas: TextoLongo = ""
+    entrega: TextoLongo = ""
+
+
+class LinkPagina(BaseModel):
+    slug: str
+    titulo: str
+
+
+class LojaOut(ContatosLoja):
+    paginas: list[LinkPagina]
+
+
+class PaginaTexto(LinkPagina):
+    texto: str
+
+
+# Cópia dos dados da cliente (LGPD)
+
+
+class ItemExportado(BaseModel):
+    produto: str
+    variacao: str
+    quantidade: int
+
+
+class DadosExportados(BaseModel):
+    nome: str
+    email: str
+    telefone: str | None
+    cpf: str | None
+    conta_criada_em: datetime
+    email_confirmado_em: datetime | None
+    entra_com_google: bool
+    enderecos: list[EnderecoOut]
+    carrinho: list[ItemExportado]

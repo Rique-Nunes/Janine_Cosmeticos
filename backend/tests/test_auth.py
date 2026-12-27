@@ -175,9 +175,7 @@ def test_google_sem_redirecionamento_aberto(visitante, monkeypatch, destino):
     assert r.headers["location"] == "http://testserver/"
 
 
-def test_google_descarta_conta_criada_por_terceiro(
-    novo_cliente, monkeypatch, db, criar_produto
-):
+def test_google_descarta_conta_criada_por_terceiro(novo_cliente, monkeypatch, db, criar_produto):
     invasor = novo_cliente()
     cadastrar(invasor, "ana@gmail.com")
     produto = criar_produto()

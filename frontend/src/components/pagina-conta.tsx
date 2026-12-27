@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { MapPin, Pencil, Plus, Trash2 } from "lucide-react";
@@ -14,8 +15,12 @@ export function PaginaConta() {
   const { usuario, recarregar } = useLoja();
   const router = useRouter();
 
+  const entrou = useRef(false);
+
   useEffect(() => {
-    if (usuario === null) router.replace("/entrar?proximo=/conta");
+    if (usuario) entrou.current = true;
+    // Quem acabou de sair ou excluir a conta vai para o início, não para o login.
+    if (usuario === null) router.replace(entrou.current ? "/" : "/entrar?proximo=/conta");
   }, [usuario, router]);
 
   if (!usuario) {
@@ -28,7 +33,6 @@ export function PaginaConta() {
 
   async function sair() {
     await api("/auth/logout", { metodo: "POST" }).catch(() => undefined);
-    router.push("/");
     await recarregar();
   }
 
@@ -47,6 +51,8 @@ export function PaginaConta() {
       <div className="mt-9 grid items-start gap-8 lg:grid-cols-2">
         <Perfil key={usuario.id} usuario={usuario} />
         <Enderecos />
+        <Senha usuario={usuario} />
+        <SeusDados usuario={usuario} />
       </div>
     </div>
   );
@@ -126,6 +132,125 @@ function Perfil({ usuario }: { usuario: Usuario }) {
           {enviando ? "Salvando…" : "Salvar dados"}
         </button>
       </form>
+    </section>
+  );
+}
+
+function Senha({ usuario }: { usuario: Usuario }) {
+  const { avisar } = useLoja();
+  const { enviando, erro, campos, enviar } = useEnvio();
+
+  function salvar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formulario = e.currentTarget;
+    const corpo = Object.fromEntries(new FormData(formulario));
+    void enviar(async () => {
+      const r = await api<{ mensagem: string }>("/conta/senha", { metodo: "POST", corpo });
+      formulario.reset();
+      avisar(r.mensagem);
+    });
+  }
+
+  return (
+    <section className="cartao p-6 md:p-8">
+      <h2 className="text-2xl">Senha</h2>
+      {usuario.tem_senha ? (
+        <form method="post" onSubmit={salvar} className="mt-5 space-y-4">
+          <Erro>{erro}</Erro>
+          {/* Ajuda o gerenciador de senhas a saber de qual conta é a senha. */}
+          <input type="email" name="usuario" autoComplete="username" defaultValue={usuario.email} readOnly hidden />
+          <Campo
+            rotulo="Senha atual"
+            name="senha_atual"
+            type="password"
+            autoComplete="current-password"
+            required
+            maxLength={128}
+            erro={campos.senha_atual}
+          />
+          <Campo
+            rotulo="Senha nova"
+            name="senha_nova"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={8}
+            maxLength={128}
+            ajuda="Use ao menos 8 caracteres."
+            erro={campos.senha_nova}
+          />
+          <button disabled={enviando} className="botao botao-escuro">
+            {enviando ? "Salvando…" : "Trocar senha"}
+          </button>
+        </form>
+      ) : (
+        <p className="mt-4 text-suave">
+          Você entra com o Google. Para usar também uma senha,{" "}
+          <Link href="/esqueci-senha" className="link text-cacau">
+            peça um link por e-mail
+          </Link>
+          .
+        </p>
+      )}
+    </section>
+  );
+}
+
+function SeusDados({ usuario }: { usuario: Usuario }) {
+  const { avisar, recarregar } = useLoja();
+  const { enviando, erro, campos, enviar } = useEnvio();
+  const [confirmando, setConfirmando] = useState(false);
+
+  function excluir(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const corpo = Object.fromEntries(new FormData(e.currentTarget));
+    void enviar(async () => {
+      await api("/conta/excluir", { metodo: "POST", corpo });
+      await recarregar();
+      avisar("Sua conta foi excluída");
+    });
+  }
+
+  return (
+    <section className="cartao p-6 md:p-8">
+      <h2 className="text-2xl">Privacidade</h2>
+      <p className="mt-4 text-suave">Baixe uma cópia de tudo o que guardamos sobre você.</p>
+      <a href="/api/conta/dados" download className="botao botao-claro mt-4">
+        Baixar meus dados
+      </a>
+      {usuario.papel === "cliente" && (
+        <div className="mt-7 border-t border-linha pt-6">
+          {confirmando ? (
+            <form method="post" onSubmit={excluir} className="space-y-4">
+              <p>
+                Seus dados, endereços e carrinho serão apagados. <strong>Não dá para desfazer.</strong>
+              </p>
+              <Erro>{erro}</Erro>
+              <Campo
+                rotulo={usuario.tem_senha ? "Digite sua senha para confirmar" : `Digite ${usuario.email} para confirmar`}
+                name="confirmacao"
+                type={usuario.tem_senha ? "password" : "email"}
+                autoComplete={usuario.tem_senha ? "current-password" : "off"}
+                required
+                autoFocus
+                erro={campos.confirmacao}
+              />
+              <div className="flex flex-wrap gap-3">
+                <button disabled={enviando} className="botao botao-escuro">
+                  {enviando ? "Excluindo…" : "Excluir minha conta"}
+                </button>
+                <button type="button" onClick={() => setConfirmando(false)} className="botao botao-claro">
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button type="button" onClick={() => setConfirmando(true)} className="min-h-11 font-medium text-brasa hover:underline">
+              Excluir minha conta
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

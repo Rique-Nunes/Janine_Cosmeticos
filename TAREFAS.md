@@ -19,6 +19,7 @@ Depois das decisões:
 - [ ] Baixa de estoque na mesma transação do pedido, usando `app/services/estoque.py`
 - [ ] Webhook do gateway com assinatura validada e sem efeito duplicado
 - [ ] Pedir CPF e endereço no checkout (os campos já existem na conta)
+- [ ] Exclusão de conta: hoje apaga tudo. Com pedidos, guardar o que a lei fiscal exige e incluir os pedidos em "Baixar meus dados"
 
 ## 2. Depois do checkout
 
@@ -31,8 +32,8 @@ Depois das decisões:
 
 - [ ] Logo em boa resolução (hoje o nome é escrito em texto)
 - [ ] Produtos reais: fotos, descrições, preços, variações e estoque
-- [ ] WhatsApp, redes sociais, endereço e CNPJ para o rodapé
-- [ ] Políticas de troca, entrega e privacidade (LGPD). **Publicar antes de divulgar o site**, porque ele já coleta dados pessoais
+- [ ] WhatsApp, redes sociais, endereço e CNPJ. Ela mesma preenche no painel, em **Loja**
+- [ ] Políticas de troca, entrega e privacidade (LGPD), também em **Loja**. **Publicar antes de divulgar o site**, porque ele já coleta dados pessoais
 
 ## 4. Você precisa fornecer
 
@@ -49,7 +50,7 @@ Depois das decisões:
 
 Ainda não testado, por depender do servidor ou de credenciais:
 
-- [ ] Build das imagens Docker e regras do Traefik
+- [ ] Regras do Traefik
 - [ ] Login com uma conta Google real
 - [ ] Recebimento de e-mail pelo Resend
 

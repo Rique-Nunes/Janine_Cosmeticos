@@ -12,6 +12,10 @@ export type PaginaProdutos = S["PaginaProdutos"];
 export type Carrinho = S["CarrinhoOut"];
 export type CarrinhoItem = S["CarrinhoItemOut"];
 
+export type DadosLoja = S["LojaOut"];
+export type PaginaTexto = S["PaginaTexto"];
+export type ConfiguracaoLoja = S["ConfiguracaoLojaDados"];
+
 export type CategoriaAdmin = S["CategoriaAdminOut"];
 export type ProdutoAdmin = S["ProdutoAdminOut"];
 export type PaginaProdutosAdmin = S["PaginaProdutosAdmin"];

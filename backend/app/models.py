@@ -254,3 +254,23 @@ class CarrinhoItem(ComData, Base):
     quantidade: Mapped[int]
 
     variacao: Mapped[Variacao] = relationship()
+
+
+class ConfiguracaoLoja(Base):
+    """Contatos e textos editados pelo painel. Uma única linha; campo vazio não aparece no site."""
+
+    __tablename__ = "configuracao_loja"
+    __table_args__ = (CheckConstraint("id = 1", name="linha_unica"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False, default=1)
+    razao_social: Mapped[str] = mapped_column(String(150), default="")
+    cnpj: Mapped[str] = mapped_column(String(14), default="")
+    whatsapp: Mapped[str] = mapped_column(String(11), default="")
+    email: Mapped[str] = mapped_column(String(254), default="")
+    instagram: Mapped[str] = mapped_column(String(30), default="")
+    facebook: Mapped[str] = mapped_column(String(50), default="")
+    endereco: Mapped[str] = mapped_column(String(250), default="")
+    horario: Mapped[str] = mapped_column(String(150), default="")
+    privacidade: Mapped[str] = mapped_column(Text, default="")
+    trocas: Mapped[str] = mapped_column(Text, default="")
+    entrega: Mapped[str] = mapped_column(Text, default="")

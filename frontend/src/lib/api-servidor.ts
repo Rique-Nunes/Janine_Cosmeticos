@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { connection } from "next/server";
-import type { Categoria, PaginaProdutos, Produto } from "./tipos";
+import type { Categoria, DadosLoja, PaginaProdutos, PaginaTexto, Produto } from "./tipos";
 
 const API = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:8000";
 
@@ -19,6 +19,11 @@ export async function ler<T>(caminho: string, cookie?: string): Promise<T | null
 }
 
 export const lerCategorias = cache(async () => (await ler<Categoria[]>("/categorias")) ?? []);
+
+/** Contatos e páginas publicadas. Null se a API falhar: o site abre sem eles. */
+export const lerLoja = cache(() => ler<DadosLoja>("/loja").catch(() => null));
+
+export const lerPagina = cache((slug: string) => ler<PaginaTexto>(`/paginas/${encodeURIComponent(slug)}`));
 
 export const lerProduto = cache((slug: string) =>
   ler<Produto>(`/produtos/${encodeURIComponent(slug)}`),

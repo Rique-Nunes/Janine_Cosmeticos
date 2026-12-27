@@ -1,5 +1,6 @@
+import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from datetime import timedelta
 
 from fastapi import APIRouter, FastAPI, Request
@@ -11,7 +12,7 @@ from sqlalchemy import delete, text
 from app.config import obter_config
 from app.db import Db, SessaoLocal
 from app.models import Carrinho, Sessao, Tentativa, TokenEmail
-from app.routers import admin, auth, carrinho, catalogo, conta
+from app.routers import admin, auth, carrinho, catalogo, conta, loja
 from app.security import agora
 from app.services.carrinho import DURACAO as DURACAO_CARRINHO
 
@@ -20,6 +21,7 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(messag
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
 config = obter_config()
+INTERVALO_LIMPEZA = 6 * 60 * 60
 CORPO_MAXIMO = 10 * 1024 * 1024
 METODOS_DE_LEITURA = {"GET", "HEAD", "OPTIONS"}
 
@@ -37,10 +39,24 @@ def limpar_expirados() -> None:
         db.commit()
 
 
+async def limpar_periodicamente() -> None:
+    while True:
+        await asyncio.sleep(INTERVALO_LIMPEZA)
+        try:
+            await asyncio.to_thread(limpar_expirados)
+        except Exception:
+            # Uma falha passageira do banco não pode encerrar as próximas limpezas.
+            logging.getLogger("janine").exception("Falha ao limpar dados expirados")
+
+
 @asynccontextmanager
 async def ciclo_de_vida(_: FastAPI):
     limpar_expirados()
+    limpeza = asyncio.create_task(limpar_periodicamente())
     yield
+    limpeza.cancel()
+    with suppress(asyncio.CancelledError):
+        await limpeza
 
 
 em_dev = config.ambiente == "desenvolvimento"
@@ -114,7 +130,7 @@ def _traduzir(item: dict) -> str:
 
 
 api = APIRouter(prefix="/api")
-for modulo in (auth, catalogo, carrinho, conta, admin):
+for modulo in (auth, catalogo, loja, carrinho, conta, admin):
     api.include_router(modulo.router)
 
 
