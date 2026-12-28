@@ -15,6 +15,8 @@ from app.security import (
     definir_cookie,
     gerar_token,
     hash_token,
+    ip_do_cliente,
+    limitar,
 )
 from app.services.precos import preco_da_variacao
 
@@ -53,6 +55,8 @@ def _obter_ou_criar(
         return _do_usuario(db, usuario.id)
     carrinho = buscar(db, request, None, travar=True)
     if carrinho is None:
+        # Sem isto, um robô encheria o banco de carrinhos vazios.
+        limitar(db, "carrinho-ip", ip_do_cliente(request), 60, timedelta(hours=1))
         token = gerar_token()
         carrinho = Carrinho(token_hash=hash_token(token))
         db.add(carrinho)

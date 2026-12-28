@@ -13,7 +13,8 @@ from sqlalchemy.exc import DataError
 
 from app.config import obter_config
 from app.db import Db, SessaoLocal
-from app.models import Carrinho, Sessao, Tentativa, TokenEmail
+from app.limites import segundos_de_espera
+from app.models import Aparelho, Carrinho, Sessao, Tentativa, TokenEmail
 from app.routers import admin, auth, carrinho, catalogo, conta, loja
 from app.security import agora
 from app.services.carrinho import DURACAO as DURACAO_CARRINHO
@@ -44,6 +45,7 @@ METODOS_DE_LEITURA = {"GET", "HEAD", "OPTIONS"}
 def limpar_expirados() -> None:
     with SessaoLocal() as db:
         db.execute(delete(Sessao).where(Sessao.expira_em < agora()))
+        db.execute(delete(Aparelho).where(Aparelho.expira_em < agora()))
         db.execute(delete(TokenEmail).where(TokenEmail.expira_em < agora()))
         db.execute(delete(Tentativa).where(Tentativa.criado_em < agora() - timedelta(days=1)))
         db.execute(
@@ -96,6 +98,9 @@ app = FastAPI(
 
 @app.middleware("http")
 async def proteger(request: Request, seguir):
+    if espera := segundos_de_espera(request):
+        aviso = f"Muitos acessos em pouco tempo. Tente de novo em {espera} s."
+        return JSONResponse({"detail": aviso}, 429, headers={"Retry-After": str(espera)})
     if request.method not in METODOS_DE_LEITURA:
         # Navegadores sempre enviam Origin em escritas: outro site não consegue agir pela cliente.
         origem = request.headers.get("origin")

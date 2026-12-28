@@ -29,6 +29,7 @@ from app.security import (
     abrir_sessao,
     agora,
     apagar_cookie,
+    aparelho_conhecido,
     consumir_token_email,
     criar_token_email,
     definir_cookie,
@@ -37,6 +38,7 @@ from app.security import (
     gerar_token,
     hash_token,
     ip_do_cliente,
+    lembrar_aparelho,
     limitar,
     limpar_tentativas,
     nome_cookie,
@@ -87,7 +89,10 @@ def cadastrar(
     dados: CadastroIn, request: Request, response: Response, db: Db, tarefas: BackgroundTasks
 ) -> UsuarioOut:
     conferir_senha_nova(dados.senha, dados.email, Papel.CLIENTE)
-    limitar(db, "cadastro-ip", ip_do_cliente(request), 20, UMA_HORA)
+    limitar(db, "cadastro-ip", ip_do_cliente(request), 10, UMA_HORA)
+    if dados.recado:
+        seguranca.warning("cadastro_de_robo ip=%s", ip_do_cliente(request))
+        raise HTTPException(400, "Não foi possível criar a conta. Recarregue a página.")
     usuario = Usuario(nome=dados.nome, email=dados.email, senha_hash=gerar_hash_senha(dados.senha))
     db.add(usuario)
     try:
@@ -98,6 +103,7 @@ def cadastrar(
     token = criar_token_email(db, usuario, TipoToken.VERIFICAR_EMAIL)
     carrinho.unir_ao_entrar(db, request, response, usuario)
     abrir_sessao(db, response, usuario)
+    lembrar_aparelho(db, request, response, usuario)
     db.commit()
     tarefas.add_task(email.enviar_verificacao, usuario.email, token)
     return usuario_out(usuario)
@@ -107,11 +113,15 @@ def cadastrar(
 def entrar(dados: LoginIn, request: Request, response: Response, db: Db) -> UsuarioOut:
     ip = ip_do_cliente(request)
     limitar(db, "login-ip", ip, 50, QUINZE_MINUTOS)
-    limitar(db, "login", f"{ip}:{dados.email}", 8, QUINZE_MINUTOS)
-    # Limite por conta, mais alto, contra tentativas vindas de muitos endereços.
-    limitar(db, "login-conta", dados.email, 40, UMA_HORA)
-
     usuario = db.scalar(select(Usuario).where(Usuario.email == dados.email))
+    if aparelho := aparelho_conhecido(db, request, usuario):
+        # Quem já entrou neste aparelho não fica de fora por tentativas de terceiros.
+        limitar(db, "login-aparelho", aparelho, 8, QUINZE_MINUTOS)
+    else:
+        limitar(db, "login", f"{ip}:{dados.email}", 8, QUINZE_MINUTOS)
+        # Limite por conta, mais alto, contra tentativas vindas de muitos endereços.
+        limitar(db, "login-conta", dados.email, 40, UMA_HORA)
+
     # Devolve a conexão ao banco antes do cálculo da senha, que pode esperar na fila.
     db.commit()
     if not senha_confere(dados.senha, usuario.senha_hash if usuario else None) or (
@@ -121,9 +131,14 @@ def entrar(dados: LoginIn, request: Request, response: Response, db: Db) -> Usua
         raise HTTPException(401, "E-mail ou senha incorretos.")
 
     limpar_tentativas(db, "login", f"{ip}:{dados.email}")
-    limpar_tentativas(db, "login-conta", dados.email)
+    if aparelho:
+        limpar_tentativas(db, "login-aparelho", aparelho)
+    else:
+        # Só zera o limite da conta quem estava sujeito a ele.
+        limpar_tentativas(db, "login-conta", dados.email)
     carrinho.unir_ao_entrar(db, request, response, usuario)
     abrir_sessao(db, response, usuario)
+    lembrar_aparelho(db, request, response, usuario)
     db.commit()
     if usuario.papel is Papel.ADMIN:
         seguranca.info("login_admin ip=%s usuario=%s", ip, usuario.id)
@@ -251,6 +266,8 @@ def google_callback(
     resposta = RedirectResponse(f"{base}/entrar?erro=google", 303)
     apagar_cookie(resposta, COOKIE_GOOGLE)
     try:
+        # Cada retorno faz uma chamada ao Google: não pode ser repetido à vontade.
+        limitar(db, "google-ip", ip_do_cliente(request), 30, QUINZE_MINUTOS)
         dados = json.loads(bytes.fromhex(request.cookies.get(COOKIE_GOOGLE, "")))
         if error or not code or not secrets.compare_digest(state.encode(), dados["state"].encode()):
             raise google.ErroGoogle("retorno inválido ou cancelado")
@@ -259,7 +276,14 @@ def google_callback(
         carrinho.unir_ao_entrar(db, request, resposta, usuario)
         abrir_sessao(db, resposta, usuario)
         db.commit()
-    except (google.ErroGoogle, ValueError, KeyError, TypeError, IntegrityError) as erro:
+    except (
+        google.ErroGoogle,
+        HTTPException,
+        ValueError,
+        KeyError,
+        TypeError,
+        IntegrityError,
+    ) as erro:
         db.rollback()
         motivo = str(erro) if isinstance(erro, google.ErroGoogle) else type(erro).__name__
         log.warning("Login Google recusado: %s", motivo)

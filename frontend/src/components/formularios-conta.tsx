@@ -108,6 +108,13 @@ export function FormularioCadastro({ google, proximo, temPrivacidade }: Acesso &
           ajuda="Use ao menos 8 caracteres."
           erro={campos.senha}
         />
+        {/* Campo isca: só robôs preenchem. */}
+        <div aria-hidden className="absolute -left-[9999px]">
+          <label>
+            Não preencha
+            <input name="recado" tabIndex={-1} autoComplete="off" />
+          </label>
+        </div>
         <button disabled={enviando} className="botao botao-coral w-full">
           {enviando ? "Criando conta…" : "Criar conta"}
         </button>

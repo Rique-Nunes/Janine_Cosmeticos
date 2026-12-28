@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.config import obter_config
 from app.db import Db
-from app.models import Papel, Sessao, Tentativa, TipoToken, TokenEmail, Usuario
+from app.models import Aparelho, Papel, Sessao, Tentativa, TipoToken, TokenEmail, Usuario
 
 # Eventos de segurança: só ação, IP e id da conta. Nunca e-mail, senha ou token.
 log = logging.getLogger("janine.seguranca")
@@ -25,9 +25,11 @@ def nome_cookie(nome: str, seguro: bool) -> str:
 
 
 COOKIE_SESSAO = nome_cookie("janine_sessao", obter_config().cookie_seguro)
+COOKIE_APARELHO = nome_cookie("janine_aparelho", obter_config().cookie_seguro)
 COOKIE_CARRINHO = nome_cookie("janine_carrinho", obter_config().cookie_seguro)
 
 DURACAO_SESSAO = {Papel.CLIENTE: timedelta(days=30), Papel.ADMIN: timedelta(hours=12)}
+DURACAO_APARELHO = timedelta(days=180)
 DURACAO_TOKEN = {
     TipoToken.REDEFINIR_SENHA: timedelta(hours=1),
     TipoToken.VERIFICAR_EMAIL: timedelta(days=3),
@@ -89,7 +91,37 @@ def abrir_sessao(db: Session, resposta: Response, usuario: Usuario) -> None:
 
 
 def encerrar_sessoes(db: Session, usuario_id: int) -> None:
-    db.execute(delete(Sessao).where(Sessao.usuario_id == usuario_id))
+    """Desconecta a conta em todo lugar e esquece os aparelhos dela."""
+    for modelo in (Sessao, Aparelho):
+        db.execute(delete(modelo).where(modelo.usuario_id == usuario_id))
+
+
+def aparelho_conhecido(db: Session, request: Request, usuario: Usuario | None) -> str | None:
+    """Hash do aparelho, se ele já entrou nesta conta."""
+    token = request.cookies.get(COOKIE_APARELHO)
+    if not token or usuario is None:
+        return None
+    return db.scalar(
+        select(Aparelho.token_hash).where(
+            Aparelho.token_hash == hash_token(token),
+            Aparelho.usuario_id == usuario.id,
+            Aparelho.expira_em > agora(),
+        )
+    )
+
+
+def lembrar_aparelho(db: Session, request: Request, resposta: Response, usuario: Usuario) -> None:
+    if aparelho_conhecido(db, request, usuario):
+        return
+    token = gerar_token()
+    db.add(
+        Aparelho(
+            token_hash=hash_token(token),
+            usuario_id=usuario.id,
+            expira_em=agora() + DURACAO_APARELHO,
+        )
+    )
+    definir_cookie(resposta, COOKIE_APARELHO, token, DURACAO_APARELHO)
 
 
 def usuario_opcional(request: Request, db: Db) -> Usuario | None:

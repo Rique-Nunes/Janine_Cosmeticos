@@ -26,6 +26,7 @@ from app.security import (
     encerrar_sessoes,
     gerar_hash_senha,
     ip_do_cliente,
+    lembrar_aparelho,
     limitar,
     limpar_tentativas,
     senha_confere,
@@ -110,6 +111,7 @@ def trocar_senha(
     encerrar_sessoes(db, usuario.id)
     db.execute(delete(TokenEmail).where(TokenEmail.usuario_id == usuario.id))
     abrir_sessao(db, response, usuario)
+    lembrar_aparelho(db, request, response, usuario)
     db.commit()
     seguranca.info("senha_trocada ip=%s usuario=%s", ip_do_cliente(request), usuario.id)
     tarefas.add_task(email.enviar_aviso_senha, usuario.email)

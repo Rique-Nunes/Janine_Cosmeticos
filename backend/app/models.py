@@ -106,6 +106,18 @@ class TokenEmail(ComData, Base):
     usuario: Mapped[Usuario] = relationship()
 
 
+class Aparelho(Base):
+    """Aparelho que já entrou na conta: tentativas de terceiros não o deixam de fora."""
+
+    __tablename__ = "aparelhos"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="CASCADE"), index=True
+    )
+    expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class Tentativa(ComData, Base):
     """Registro usado para limitar tentativas de login e envio de e-mails."""
 

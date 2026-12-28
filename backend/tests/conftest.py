@@ -28,6 +28,7 @@ from sqlalchemy import create_engine, text
 from alembic import command
 from app.cli import criar_admin
 from app.db import Base, SessaoLocal, engine
+from app.limites import limitador
 from app.main import app
 from app.services import email
 
@@ -48,6 +49,7 @@ def banco():
 
 @pytest.fixture(autouse=True)
 def limpar(banco):
+    limitador.limpar()
     yield
     tabelas = ", ".join(t.name for t in Base.metadata.sorted_tables)
     with engine.begin() as con:

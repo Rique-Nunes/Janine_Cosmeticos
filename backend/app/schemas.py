@@ -104,6 +104,8 @@ class CadastroIn(BaseModel):
     nome: _texto(120, 2)
     email: Email
     senha: Senha
+    # Campo isca: invisível no site, só robôs preenchem.
+    recado: Annotated[str, Field(max_length=500)] = ""
 
 
 class LoginIn(BaseModel):
