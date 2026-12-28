@@ -714,6 +714,8 @@ export interface components {
             variacao: string;
             /** Marca */
             marca: string;
+            /** Categoria */
+            categoria: string;
             /** Imagem */
             imagem: string | null;
             /** Preco */
@@ -959,6 +961,8 @@ export interface components {
             variacao: string;
             /** Sku */
             sku: string | null;
+            /** Categoria */
+            categoria: string;
             /** Imagem */
             imagem: string | null;
             /** Estoque */

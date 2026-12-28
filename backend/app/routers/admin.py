@@ -317,7 +317,11 @@ def _consulta_estoque():
         select(Variacao)
         .join(Variacao.produto)
         .where(Variacao.ativa, Produto.arquivado_em.is_(None))
-        .options(contains_eager(Variacao.produto).selectinload(Produto.imagens))
+        .options(
+            contains_eager(Variacao.produto).options(
+                selectinload(Produto.imagens), selectinload(Produto.categoria)
+            )
+        )
     )
 
 
@@ -329,6 +333,7 @@ def _linha_estoque(variacao: Variacao) -> EstoqueLinha:
         produto=produto.nome,
         variacao=variacao.nome,
         sku=variacao.sku,
+        categoria=produto.categoria.nome,
         imagem=produto.imagens[0].url if produto.imagens else None,
         estoque=variacao.estoque,
         estoque_minimo=variacao.estoque_minimo,

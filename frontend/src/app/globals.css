@@ -63,6 +63,19 @@
     background: rgb(56 40 32 / 0.45);
   }
 
+  /* A página não rola atrás de um painel aberto. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  /* No celular a barra de compra é fixa: o rodapé precisa terminar acima dela. */
+  @media (width < 48rem) {
+    body:has([data-barra-compra]) > footer {
+      padding-bottom: 4.75rem;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
@@ -95,7 +108,12 @@
   text-align: center;
   transition:
     background-color 0.15s,
-    border-color 0.15s;
+    border-color 0.15s,
+    scale 0.15s;
+
+  &:active:not(:disabled) {
+    scale: 0.97;
+  }
 
   &:disabled {
     cursor: not-allowed;
@@ -150,6 +168,14 @@
     border-color: var(--color-cafe);
   }
 
+  &:is(select) {
+    appearance: none;
+    padding-right: 2.5rem;
+    background: var(--color-branco)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23382820' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      no-repeat right 0.75rem center / 1.125rem;
+  }
+
   &[aria-invalid="true"] {
     border-color: var(--color-brasa);
   }
@@ -170,5 +196,120 @@
 
   &:hover {
     text-decoration-color: var(--color-cacau);
+  }
+}
+
+/* Movimento */
+
+@utility barra-navegacao {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 3px;
+  background: var(--color-brasa);
+  transform-origin: left;
+  /* O atraso evita piscar quando a página abre na hora. */
+  animation: avancar 8s cubic-bezier(0.1, 0.7, 0.1, 1) 0.15s both;
+}
+
+/* Painéis: "gaveta" vem da esquerda, "folha" sobe do rodapé. */
+@utility gaveta {
+  --fora: -100% 0;
+}
+
+@utility folha {
+  --fora: 0 100%;
+}
+
+@utility painel-movel {
+  translate: var(--fora);
+  transition:
+    translate 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    overlay 0.28s allow-discrete,
+    display 0.28s allow-discrete;
+
+  &::backdrop {
+    opacity: 0;
+    transition:
+      opacity 0.28s,
+      overlay 0.28s allow-discrete,
+      display 0.28s allow-discrete;
+  }
+
+  &[open] {
+    translate: 0 0;
+
+    &::backdrop {
+      opacity: 1;
+    }
+
+    @starting-style {
+      translate: var(--fora);
+
+      &::backdrop {
+        opacity: 0;
+      }
+    }
+  }
+}
+
+@utility pular {
+  animation: pular 0.4s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+
+@utility subir {
+  animation: subir 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+/* Entrada da abertura. O atraso de cada peça vem de --atraso. */
+@utility entrar {
+  animation: subir 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) var(--atraso, 0s) backwards;
+}
+
+@utility brotar {
+  animation: brotar 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) var(--atraso, 0s) backwards;
+}
+
+/* Surge ao rolar. Só CSS: sem suporte no navegador, o conteúdo fica visível. */
+@utility surgir {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      animation: subir linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 25%;
+    }
+  }
+
+  @media print {
+    animation: none;
+  }
+}
+
+@keyframes avancar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.95);
+  }
+}
+
+@keyframes pular {
+  from {
+    scale: 0.4;
+  }
+}
+
+@keyframes subir {
+  from {
+    opacity: 0;
+    translate: 0 1.25rem;
+  }
+}
+
+@keyframes brotar {
+  from {
+    opacity: 0;
+    scale: 0.88;
   }
 }

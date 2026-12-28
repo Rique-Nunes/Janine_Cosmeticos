@@ -3,6 +3,7 @@ import Link from "next/link";
 import { reais } from "@/lib/formato";
 import type { ProdutoCard } from "@/lib/tipos";
 import { ArteProduto } from "./arte-produto";
+import { SinalNavegacao } from "./sinal-navegacao";
 
 const TAMANHOS = "(min-width: 1280px) 290px, (min-width: 768px) 33vw, 50vw";
 
@@ -37,6 +38,7 @@ export function CardProduto({ produto }: { produto: ProdutoCard }) {
           className="after:absolute after:inset-0 after:rounded-cartao focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-brasa"
         >
           {produto.nome}
+          <SinalNavegacao />
         </Link>
       </h3>
       <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
@@ -63,11 +65,12 @@ function Selo({ className, children }: { className: string; children: React.Reac
   );
 }
 
-export function GradeProdutos({ produtos }: { produtos: ProdutoCard[] }) {
+/** Com `quatro`, usa 2 ou 4 colunas, para vitrines de 4 ou 8 itens não deixarem buracos. */
+export function GradeProdutos({ produtos, quatro = false }: { produtos: ProdutoCard[]; quatro?: boolean }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-4 gap-y-9 md:grid-cols-3 md:gap-x-6 xl:grid-cols-4">
+    <ul className={`grid grid-cols-2 gap-x-4 gap-y-9 md:gap-x-6 ${quatro ? "lg:grid-cols-4" : "md:grid-cols-3 xl:grid-cols-4"}`}>
       {produtos.map((p) => (
-        <li key={p.id}>
+        <li key={p.id} className="surgir">
           <CardProduto produto={p} />
         </li>
       ))}

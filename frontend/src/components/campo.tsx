@@ -1,4 +1,5 @@
-import { useId } from "react";
+import { useId, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 
 type Extra = { rotulo: string; erro?: string; ajuda?: string; className?: string };
 
@@ -38,8 +39,31 @@ export function Campo({ rotulo, erro, ajuda, className, ...resto }: Extra & Reac
   const extra = { rotulo, erro, ajuda, className };
   return (
     <Moldura id={id} {...extra} opcional={!resto.required}>
-      <input {...resto} {...ligacoes(id, extra)} className="entrada" />
+      {resto.type === "password" ? (
+        <EntradaSenha {...resto} {...ligacoes(id, extra)} />
+      ) : (
+        <input {...resto} {...ligacoes(id, extra)} className="entrada" />
+      )}
     </Moldura>
+  );
+}
+
+function EntradaSenha(props: React.ComponentProps<"input">) {
+  const [visivel, setVisivel] = useState(false);
+  const Icone = visivel ? EyeOff : Eye;
+  return (
+    <div className="relative">
+      <input {...props} type={visivel ? "text" : "password"} autoCapitalize="none" spellCheck={false} className="entrada pr-12" />
+      <button
+        type="button"
+        onClick={() => setVisivel((v) => !v)}
+        aria-label={visivel ? "Ocultar senha" : "Mostrar senha"}
+        aria-controls={props.id}
+        className="absolute inset-y-0 right-0.5 grid w-11 place-items-center rounded-xl text-suave hover:text-cacau"
+      >
+        <Icone aria-hidden className="size-5" />
+      </button>
+    </div>
   );
 }
 

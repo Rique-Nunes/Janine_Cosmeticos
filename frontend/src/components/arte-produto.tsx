@@ -1,6 +1,6 @@
 /** Ilustração usada quando o produto ou a categoria ainda não tem foto. */
 
-type Desenho = { fundo: string; forma: React.ReactNode };
+type Desenho = { fundo: string; forma: React.ReactNode; sombra: number };
 
 const Batom = (
   <>
@@ -44,13 +44,13 @@ const Secador = (
 );
 
 const DESENHOS: [RegExp, Desenho][] = [
-  [/maqui|batom|olho|labio|boca/, { fundo: "#F3DCD4", forma: Batom }],
-  [/cabel|shampoo|capilar/, { fundo: "#EADBCB", forma: Pote }],
-  [/perfum|fragr|splash|colonia/, { fundo: "#EFE3D3", forma: Perfume }],
-  [/skin|pele|facial|corpo/, { fundo: "#E7E2D5", forma: Serum }],
-  [/aparelh|secador|prancha|eletr/, { fundo: "#E9DAD3", forma: Secador }],
+  [/maqui|batom|olho|labio|boca/, { fundo: "#F3DCD4", forma: Batom, sombra: 38 }],
+  [/cabel|shampoo|capilar/, { fundo: "#EADBCB", forma: Pote, sombra: 50 }],
+  [/perfum|fragr|splash|colonia/, { fundo: "#EFE3D3", forma: Perfume, sombra: 44 }],
+  [/skin|pele|facial|corpo/, { fundo: "#E7E2D5", forma: Serum, sombra: 37 }],
+  [/aparelh|secador|prancha|eletr/, { fundo: "#E9DAD3", forma: Secador, sombra: 46 }],
 ];
-const PADRAO: Desenho = { fundo: "#F0E8E0", forma: Pote };
+const PADRAO: Desenho = { fundo: "#F0E8E0", forma: Pote, sombra: 50 };
 
 const normalizar = (t: string) =>
   t
@@ -58,18 +58,27 @@ const normalizar = (t: string) =>
     .replace(/\p{M}/gu, "")
     .toLowerCase();
 
-export function ArteProduto({ categoria, className = "" }: { categoria: string; className?: string }) {
+export function ArteProduto({
+  categoria,
+  className = "",
+  inteira = false,
+}: {
+  categoria: string;
+  className?: string;
+  /** Mostra o desenho todo, sem cortar, quando a moldura é mais larga que alta. */
+  inteira?: boolean;
+}) {
   const nome = normalizar(categoria);
-  const { fundo, forma } = DESENHOS.find(([padrao]) => padrao.test(nome))?.[1] ?? PADRAO;
+  const { fundo, forma, sombra } = DESENHOS.find(([padrao]) => padrao.test(nome))?.[1] ?? PADRAO;
   return (
     <svg
       viewBox="0 0 200 200"
-      preserveAspectRatio="xMidYMid slice"
+      preserveAspectRatio={inteira ? "xMidYMid meet" : "xMidYMid slice"}
       aria-hidden
       className={className}
       style={{ background: fundo }}
     >
-      <ellipse cx="100" cy="171" rx="62" ry="6" fill="#382820" opacity="0.120" />
+      <ellipse cx="100" cy="171" rx={sombra} ry="6" fill="#382820" opacity="0.120" />
       {forma}
     </svg>
   );

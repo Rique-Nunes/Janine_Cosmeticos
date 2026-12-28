@@ -250,6 +250,7 @@ class CarrinhoItemOut(BaseModel):
     slug: str
     variacao: str
     marca: str
+    categoria: str
     imagem: str | None
     preco: Decimal
     quantidade: int
@@ -414,6 +415,7 @@ class EstoqueLinha(BaseModel):
     produto: str
     variacao: str
     sku: str | None
+    categoria: str
     imagem: str | None
     estoque: int
     estoque_minimo: int

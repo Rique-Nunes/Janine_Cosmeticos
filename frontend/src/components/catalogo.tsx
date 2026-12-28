@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { ler, lerCategorias, lerProdutos } from "@/lib/api-servidor";
-import { plural } from "@/lib/formato";
+import { plural, reais } from "@/lib/formato";
 import { GradeProdutos } from "./card-produto";
-import { Filtros, Ordenar } from "./filtros";
+import { BotaoFiltros, FiltrosLaterais, Ordenar } from "./filtros";
+import { SinalNavegacao } from "./sinal-navegacao";
 
 export type Busca = Record<string, string | string[] | undefined>;
 
@@ -73,29 +74,65 @@ export async function Catalogo({
   const limpar = filtros.busca ? `${base}?${new URLSearchParams({ busca: filtros.busca })}` : base;
   const ativos = filtros.marca.length + (filtros.preco_min || filtros.preco_max ? 1 : 0);
 
+  // Cada etiqueta leva ao mesmo endereço sem aquele filtro.
+  const sem = (...pares: [string, string?][]) => {
+    const p = new URLSearchParams(naUrl);
+    pares.forEach(([nome, valor]) => p.delete(nome, valor));
+    return p.size ? `${base}?${p}` : base;
+  };
+  const { preco_min: de, preco_max: ate } = filtros;
+  const etiquetas = filtros.marca.map((m) => ({ rotulo: m, href: sem(["marca", m]) }));
+  if (de || ate) {
+    etiquetas.push({
+      rotulo: de && ate ? `${reais(de)} a ${reais(ate)}` : de ? `A partir de ${reais(de)}` : `Até ${reais(ate)}`,
+      href: sem(["preco_min"], ["preco_max"]),
+    });
+  }
+  const propsFiltros = {
+    base,
+    limpar,
+    ativos,
+    marcas: marcas ?? [],
+    valores: filtros,
+    categorias,
+    categoriaAtual: categoria,
+  };
+
   return (
-    <div className="largura pt-10 md:pt-14">
+    <div className="group/catalogo largura pt-10 md:pt-14">
       <h1 className="text-4xl md:text-5xl">
         {filtros.busca ? <>Resultados para “{filtros.busca}”</> : titulo}
       </h1>
       {!filtros.busca && descricao && <p className="mt-3 text-lg text-suave">{descricao}</p>}
 
       <div className="mt-8 grid gap-x-10 gap-y-6 lg:grid-cols-[15rem_1fr]">
-        <Filtros
-          key={naUrl.toString()}
-          base={base}
-          limpar={limpar}
-          ativos={ativos}
-          marcas={marcas ?? []}
-          valores={filtros}
-          categorias={categorias}
-          categoriaAtual={categoria}
-        />
+        <FiltrosLaterais key={`lateral ${naUrl}`} {...propsFiltros} />
         <div>
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-suave">{plural(resultado.total, "produto", "produtos")}</p>
-            <Ordenar valor={filtros.ordenacao} />
+            <p role="status" className="text-suave max-lg:order-last max-lg:w-full">
+              {plural(resultado.total, "produto", "produtos")}
+            </p>
+            <BotaoFiltros key={`painel ${naUrl}`} {...propsFiltros} />
+            {resultado.total > 1 && <Ordenar valor={filtros.ordenacao} />}
           </div>
+          {etiquetas.length > 0 && (
+            <ul aria-label="Filtros aplicados" className="mb-6 flex flex-wrap gap-2">
+              {etiquetas.map((e) => (
+                <li key={e.rotulo}>
+                  <Link
+                    href={e.href}
+                    scroll={false}
+                    aria-label={`Remover filtro ${e.rotulo}`}
+                    className="flex min-h-10 items-center gap-1.5 rounded-full bg-areia py-1.5 pr-3 pl-4 text-[0.9375rem] transition-colors hover:bg-linha"
+                  >
+                    {e.rotulo} <X aria-hidden className="size-4" />
+                    <SinalNavegacao />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="transition-opacity group-has-data-pendente/catalogo:opacity-50">
           {resultado.total > 0 ? (
             <GradeProdutos produtos={resultado.itens} />
           ) : (
@@ -109,6 +146,7 @@ export async function Catalogo({
               </Link>
             </div>
           )}
+          </div>
           {resultado.paginas > 1 && (
             <nav aria-label="Páginas" className="mt-14 flex items-center justify-center gap-4">
               <Seta href={linkPagina(resultado.pagina - 1)} ativo={resultado.pagina > 1} rotulo="Página anterior">
@@ -148,6 +186,7 @@ function Seta({
   return (
     <Link href={href} aria-label={rotulo} className={`${estilo} bg-branco hover:border-cafe`}>
       {children}
+      <SinalNavegacao />
     </Link>
   );
 }

@@ -50,7 +50,7 @@ export function Estoque({ buscaInicial, situacaoInicial }: { buscaInicial: strin
         <ul className="cartao divide-y divide-linha">
           {saldos.dados.map((l) => (
             <li key={l.variacao_id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
-              <Miniatura imagem={l.imagem} nome={l.produto} />
+              <Miniatura imagem={l.imagem} categoria={l.categoria} />
               <div className="min-w-0 flex-1 basis-[calc(100%-5rem)] sm:basis-0">
                 <p className="font-semibold">{l.produto}</p>
                 <p className="text-sm text-suave">

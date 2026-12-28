@@ -186,3 +186,10 @@ def test_limpeza_continua_depois_de_uma_falha(monkeypatch):
     monkeypatch.setattr(main, "INTERVALO_LIMPEZA", 0)
     asyncio.run(rodar())
     assert len(chamadas) >= 2
+
+
+def test_categoria_acompanha_item_sem_foto(admin, visitante, criar_produto):
+    variacao = criar_produto()["variacoes"][0]["id"]
+    r = visitante.post("/api/carrinho/itens", json={"variacao_id": variacao, "quantidade": 1})
+    assert r.json()["itens"][0]["categoria"] == "Maquiagem"
+    assert admin.get("/api/admin/estoque").json()[0]["categoria"] == "Maquiagem"

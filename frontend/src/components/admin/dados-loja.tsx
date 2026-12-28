@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { mascaraCnpj, mascaraTelefone } from "@/lib/formato";
 import type { ConfiguracaoLoja } from "@/lib/tipos";
+import { useAvisoDeSaida } from "@/lib/usar-aviso-saida";
 import { useEnvio } from "@/lib/usar-envio";
 import { Campo, CampoTexto, Erro } from "../campo";
 import { useLoja } from "../loja";
@@ -31,6 +32,8 @@ function Formulario({ inicial }: { inicial: ConfiguracaoLoja }) {
   const { avisar } = useLoja();
   const { enviando, erro, campos, enviar } = useEnvio();
   const [whatsapp, setWhatsapp] = useState(mascaraTelefone(inicial.whatsapp ?? ""));
+  const [alterado, setAlterado] = useState(false);
+  useAvisoDeSaida(alterado);
   const [cnpj, setCnpj] = useState(mascaraCnpj(inicial.cnpj ?? ""));
 
   function salvar(e: React.FormEvent<HTMLFormElement>) {
@@ -38,6 +41,7 @@ function Formulario({ inicial }: { inicial: ConfiguracaoLoja }) {
     const corpo = Object.fromEntries(new FormData(e.currentTarget));
     void enviar(async () => {
       await api("/admin/loja", { metodo: "PUT", corpo });
+      setAlterado(false);
       avisar("Dados da loja salvos");
     });
   }
@@ -45,7 +49,7 @@ function Formulario({ inicial }: { inicial: ConfiguracaoLoja }) {
   const campo = (nome: keyof ConfiguracaoLoja) => ({ name: nome, defaultValue: inicial[nome], erro: campos[nome] });
 
   return (
-    <form method="post" onSubmit={salvar} className="space-y-6">
+    <form method="post" onSubmit={salvar} onChange={() => setAlterado(true)} className="space-y-6">
       <section className="cartao grid gap-4 p-5 sm:grid-cols-2 md:p-7">
         <h2 className="text-2xl sm:col-span-2">Contato</h2>
         <Campo
@@ -78,9 +82,11 @@ function Formulario({ inicial }: { inicial: ConfiguracaoLoja }) {
         ))}
       </section>
       <div className="empty:hidden">{erro && <Erro>{erro}</Erro>}</div>
-      <button disabled={enviando} className="botao botao-escuro">
-        {enviando ? "Salvando…" : "Salvar dados da loja"}
-      </button>
+      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-linha bg-creme px-4 py-3 md:-mx-8 md:px-8">
+        <button disabled={enviando} className="botao botao-coral">
+          {enviando ? "Salvando…" : "Salvar dados da loja"}
+        </button>
+      </div>
     </form>
   );
 }

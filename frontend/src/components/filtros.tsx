@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useRef } from "react";
+import { useRef, useTransition } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import type { Categoria } from "@/lib/tipos";
 
@@ -24,18 +24,24 @@ type Props = {
   categoriaAtual?: string;
 };
 
-export function Filtros(props: Props) {
+/** Coluna fixa, em telas largas. */
+export function FiltrosLaterais(props: Props) {
+  return (
+    <aside aria-label="Filtros" className="hidden lg:block">
+      <Formulario {...props} />
+    </aside>
+  );
+}
+
+/** Botão que abre os filtros em um painel, em telas menores. */
+export function BotaoFiltros(props: Props) {
   const painel = useRef<HTMLDialogElement>(null);
   return (
     <>
-      <aside aria-label="Filtros" className="hidden lg:block">
-        <Formulario {...props} />
-      </aside>
-
       <button
         type="button"
         onClick={() => painel.current?.showModal()}
-        className="botao botao-claro justify-self-start lg:hidden"
+        className="botao botao-claro lg:hidden"
       >
         <SlidersHorizontal aria-hidden className="size-4" />
         Filtrar{props.ativos > 0 && ` (${props.ativos})`}
@@ -44,9 +50,9 @@ export function Filtros(props: Props) {
         ref={painel}
         aria-label="Filtros"
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-        className="mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-xl rounded-t-3xl bg-creme text-cacau"
+        className="folha painel-movel mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-xl rounded-t-3xl bg-creme text-cacau"
       >
-        <div className="p-6">
+        <div className="px-6 pt-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-2xl">Filtrar</h2>
             <button
@@ -76,6 +82,7 @@ function Formulario({
   aoAplicar,
 }: Props & { aoAplicar?: () => void }) {
   const router = useRouter();
+  const [pendente, iniciar] = useTransition();
 
   function aplicar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -84,11 +91,11 @@ function Formulario({
       if (typeof valor === "string" && valor) parametros.append(nome, valor);
     }
     aoAplicar?.();
-    router.push(parametros.size ? `${base}?${parametros}` : base);
+    iniciar(() => router.push(parametros.size ? `${base}?${parametros}` : base));
   }
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-7" data-pendente={pendente || undefined}>
       <nav aria-label="Filtrar por categoria">
         <h3 className="mb-1.5 text-lg">Categorias</h3>
         <ul>
@@ -138,8 +145,10 @@ function Formulario({
             <CampoPreco nome="preco_max" rotulo="Preço máximo" exemplo="Até" valor={valores.preco_max} />
           </div>
         </fieldset>
-        <div className="flex flex-wrap items-center gap-4">
-          <button className="botao botao-escuro">Aplicar</button>
+        <div
+          className={`flex flex-wrap items-center gap-4 ${aoAplicar ? "sticky bottom-0 -mx-6 border-t border-linha bg-creme px-6 py-4" : ""}`}
+        >
+          <button className={`botao botao-escuro ${aoAplicar ? "flex-1" : ""}`}>Aplicar</button>
           {ativos > 0 && (
             <Link href={limpar} onClick={aoAplicar} className="link py-2 text-[0.9375rem]">
               Limpar
@@ -171,17 +180,18 @@ export function Ordenar({ valor }: { valor: string }) {
   const router = useRouter();
   const caminho = usePathname();
   const atual = useSearchParams();
+  const [pendente, iniciar] = useTransition();
 
   function mudar(ordenacao: string) {
     const parametros = new URLSearchParams(atual);
     parametros.delete("pagina");
     parametros.set("ordenacao", ordenacao);
-    router.push(`${caminho}?${parametros}`, { scroll: false });
+    iniciar(() => router.push(`${caminho}?${parametros}`, { scroll: false }));
   }
 
   return (
-    <label className="flex items-center gap-2 text-[0.9375rem]">
-      Ordenar
+    <label data-pendente={pendente || undefined} className="flex items-center gap-2 text-[0.9375rem]">
+      <span className="max-sm:sr-only">Ordenar</span>
       <select value={valor} onChange={(e) => mudar(e.target.value)} className="entrada w-auto">
         <option value="recentes">Mais recentes</option>
         <option value="menor_preco">Menor preço</option>

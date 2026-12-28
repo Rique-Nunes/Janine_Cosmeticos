@@ -68,7 +68,7 @@ export function ListaProdutos() {
           <ul className="cartao divide-y divide-linha">
             {dados.itens.map((p) => (
               <li key={p.id} className="relative flex items-center gap-4 p-4 hover:bg-creme">
-                <Miniatura imagem={p.imagem} nome={`${p.categoria} ${p.nome}`} />
+                <Miniatura imagem={p.imagem} categoria={p.categoria} />
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`/admin/produtos/${p.id}`}

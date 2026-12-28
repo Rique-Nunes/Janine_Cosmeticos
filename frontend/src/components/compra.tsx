@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { ShoppingBag } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, ShoppingBag } from "lucide-react";
 import { api, mensagemDe } from "@/lib/api";
 import { reais } from "@/lib/formato";
 import type { Carrinho, Variacao } from "@/lib/tipos";
@@ -14,6 +14,13 @@ export function Compra({ variacoes }: { variacoes: Variacao[] }) {
   const [quantidade, setQuantidade] = useState(1);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
+  const [adicionado, setAdicionado] = useState(false);
+
+  useEffect(() => {
+    if (!adicionado) return;
+    const espera = setTimeout(() => setAdicionado(false), 2000);
+    return () => clearTimeout(espera);
+  }, [adicionado]);
 
   const esgotado = escolhida.estoque === 0;
   const unica = variacoes.length === 1;
@@ -36,6 +43,7 @@ export function Compra({ variacoes }: { variacoes: Variacao[] }) {
         }),
       );
       setQuantidade(1);
+      setAdicionado(true);
       avisar("Adicionado ao carrinho", { rotulo: "Ver carrinho", href: "/carrinho" });
     } catch (e) {
       setErro(mensagemDe(e));
@@ -67,7 +75,7 @@ export function Compra({ variacoes }: { variacoes: Variacao[] }) {
             {variacoes.map((v) => (
               <label
                 key={v.id}
-                className="flex min-h-11 items-center gap-2 rounded-full border border-linha bg-branco px-4 py-2 has-checked:border-cacau has-checked:ring-1 has-checked:ring-cacau has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brasa"
+                className="flex min-h-11 items-center gap-2 rounded-full border border-linha bg-branco px-4 py-2 transition-colors hover:border-cafe has-checked:border-cacau has-checked:ring-1 has-checked:ring-cacau has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brasa"
               >
                 <input
                   type="radio"
@@ -104,7 +112,10 @@ export function Compra({ variacoes }: { variacoes: Variacao[] }) {
       </p>
 
       {/* No celular a ação fica presa ao rodapé da tela. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-linha bg-creme p-3 md:static md:mt-3 md:border-0 md:p-0">
+      <div
+        data-barra-compra
+        className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-linha bg-creme p-3 md:static md:mt-3 md:border-0 md:p-0"
+      >
         <Quantidade
           valor={quantidade}
           maximo={Math.min(99, escolhida.estoque)}
@@ -116,8 +127,12 @@ export function Compra({ variacoes }: { variacoes: Variacao[] }) {
           disabled={esgotado || enviando}
           className="botao botao-coral flex-1 px-3 whitespace-nowrap md:min-h-13"
         >
-          <ShoppingBag aria-hidden className="hidden size-5 lg:block" />
-          {esgotado ? "Esgotado" : enviando ? "Adicionando…" : "Adicionar ao carrinho"}
+          {adicionado ? (
+            <Check aria-hidden className="pular size-5" />
+          ) : (
+            <ShoppingBag aria-hidden className="hidden size-5 lg:block" />
+          )}
+          {esgotado ? "Esgotado" : enviando ? "Adicionando…" : adicionado ? "Adicionado" : "Adicionar ao carrinho"}
         </button>
       </div>
       <p role="alert" className="mt-3 font-medium text-brasa empty:hidden">

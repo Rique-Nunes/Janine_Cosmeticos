@@ -6,6 +6,8 @@ import { Check, X } from "lucide-react";
 import { api } from "@/lib/api";
 import type { Carrinho, Usuario } from "@/lib/tipos";
 
+type Acao = { rotulo: string } & ({ href: string } | { aoClicar: () => void });
+
 type Loja = {
   /** undefined enquanto carrega; null quando ninguém entrou. */
   usuario: Usuario | null | undefined;
@@ -13,7 +15,7 @@ type Loja = {
   definirUsuario: (usuario: Usuario | null) => void;
   definirCarrinho: (carrinho: Carrinho) => void;
   recarregar: () => Promise<void>;
-  avisar: (texto: string, acao?: { rotulo: string; href: string }) => void;
+  avisar: (texto: string, acao?: Acao) => void;
 };
 
 const Contexto = createContext<Loja | null>(null);
@@ -26,7 +28,7 @@ export function useLoja() {
 
 const VAZIO: Carrinho = { itens: [], quantidade: 0, subtotal: "0" };
 
-type Aviso = { id: number; texto: string; acao?: { rotulo: string; href: string } };
+type Aviso = { id: number; texto: string; acao?: Acao };
 
 export function LojaProvider({ children }: { children: React.ReactNode }) {
   const [usuario, definirUsuario] = useState<Usuario | null>();
@@ -48,7 +50,7 @@ export function LojaProvider({ children }: { children: React.ReactNode }) {
     void recarregar();
   }, [recarregar]);
 
-  const avisar = useCallback((texto: string, acao?: Aviso["acao"]) => {
+  const avisar = useCallback((texto: string, acao?: Acao) => {
     setAviso({ id: ++proximoId.current, texto, acao });
   }, []);
 
@@ -73,15 +75,11 @@ export function LojaProvider({ children }: { children: React.ReactNode }) {
         {aviso && (
           <div
             key={aviso.id}
-            className="pointer-events-auto flex items-center gap-3 rounded-full bg-cacau py-2 pr-2 pl-5 text-sm text-branco shadow-xl"
+            className="subir pointer-events-auto flex items-center gap-3 rounded-full bg-cacau py-2 pr-2 pl-5 text-sm text-branco shadow-xl ring-1 ring-cafe"
           >
             <Check aria-hidden className="size-4 shrink-0 text-coral" />
             <span>{aviso.texto}</span>
-            {aviso.acao && (
-              <Link href={aviso.acao.href} onClick={() => setAviso(null)} className="font-semibold whitespace-nowrap underline underline-offset-4">
-                {aviso.acao.rotulo}
-              </Link>
-            )}
+            {aviso.acao && <AcaoDoAviso acao={aviso.acao} fechar={() => setAviso(null)} />}
             <button
               type="button"
               onClick={() => setAviso(null)}
@@ -94,5 +92,25 @@ export function LojaProvider({ children }: { children: React.ReactNode }) {
         )}
       </div>
     </Contexto>
+  );
+}
+
+function AcaoDoAviso({ acao, fechar }: { acao: Acao; fechar: () => void }) {
+  const estilo = "py-1 font-semibold whitespace-nowrap underline underline-offset-4";
+  if ("href" in acao) {
+    return (
+      <Link href={acao.href} onClick={fechar} className={estilo}>
+        {acao.rotulo}
+      </Link>
+    );
+  }
+  function clicar() {
+    if ("aoClicar" in acao) acao.aoClicar();
+    fechar();
+  }
+  return (
+    <button type="button" onClick={clicar} className={estilo}>
+      {acao.rotulo}
+    </button>
   );
 }

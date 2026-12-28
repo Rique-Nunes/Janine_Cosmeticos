@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, MessageCircle } from "lucide-react";
 import { GradeProdutos } from "@/components/card-produto";
 import { Compra } from "@/components/compra";
 import { Galeria } from "@/components/galeria";
-import { lerProduto } from "@/lib/api-servidor";
+import { lerLoja, lerProduto } from "@/lib/api-servidor";
 import { URL_SITE } from "@/lib/site";
 import type { Produto } from "@/lib/tipos";
 
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${p.nome} ${p.marca}`,
     description,
     alternates: { canonical: `/produto/${p.slug}` },
-    openGraph: { title: p.nome, description, images: p.imagens.slice(0, 1) },
+    openGraph: { title: p.nome, description, images: p.imagens[0] ?? "/opengraph-image" },
   };
 }
 
@@ -49,7 +49,8 @@ function dadosEstruturados(p: Produto) {
 }
 
 export default async function PaginaProduto({ params }: Props) {
-  const produto = await buscar(params);
+  const [produto, loja] = await Promise.all([buscar(params), lerLoja()]);
+  const pergunta = `Olá! Tenho uma dúvida sobre ${produto.nome}: ${URL_SITE}/produto/${produto.slug}`;
   return (
     <div className="largura pt-6 md:pt-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: dadosEstruturados(produto) }} />
@@ -75,6 +76,16 @@ export default async function PaginaProduto({ params }: Props) {
           <p className="text-suave">{produto.marca}</p>
           <h1 className="mt-1 text-4xl lg:text-5xl">{produto.nome}</h1>
           <Compra key={produto.id} variacoes={produto.variacoes} />
+          {loja?.whatsapp && (
+            <a
+              href={`https://wa.me/55${loja.whatsapp}?text=${encodeURIComponent(pergunta)}`}
+              target="_blank"
+              rel="noopener"
+              className="link mt-5 inline-flex items-center gap-2 py-2"
+            >
+              <MessageCircle aria-hidden className="size-5" /> Tirar dúvida pelo WhatsApp
+            </a>
+          )}
           {produto.descricao && (
             <section className="mt-9 border-t border-linha pt-7">
               <h2 className="text-xl">Sobre o produto</h2>

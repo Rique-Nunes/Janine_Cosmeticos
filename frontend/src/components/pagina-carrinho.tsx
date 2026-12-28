@@ -72,16 +72,35 @@ export function PaginaCarrinho() {
 }
 
 function Item({ item }: { item: CarrinhoItem }) {
-  const { definirCarrinho } = useLoja();
+  const { definirCarrinho, avisar } = useLoja();
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const indisponivel = item.problema === "indisponivel";
+
+  async function desfazer() {
+    try {
+      definirCarrinho(
+        await api<Carrinho>("/carrinho/itens", {
+          metodo: "POST",
+          corpo: { variacao_id: item.variacao_id, quantidade: Math.min(item.quantidade, item.estoque) },
+        }),
+      );
+    } catch (e) {
+      avisar(mensagemDe(e));
+    }
+  }
 
   async function executar(metodo: "PATCH" | "DELETE", corpo?: { quantidade: number }) {
     setOcupado(true);
     setErro("");
     try {
       definirCarrinho(await api<Carrinho>(`/carrinho/itens/${item.id}`, { metodo, corpo }));
+      if (metodo === "DELETE") {
+        avisar(
+          `${item.produto} saiu do carrinho`,
+          indisponivel ? undefined : { rotulo: "Desfazer", aoClicar: () => void desfazer() },
+        );
+      }
     } catch (e) {
       setErro(mensagemDe(e));
     } finally {
@@ -90,12 +109,12 @@ function Item({ item }: { item: CarrinhoItem }) {
   }
 
   return (
-    <li className="grid grid-cols-[5.500rem_1fr] gap-4 py-5 sm:grid-cols-[7rem_1fr] sm:gap-6">
+    <li className={`subir grid grid-cols-[5.500rem_1fr] gap-4 py-5 transition-opacity ${ocupado ? "opacity-60" : ""} sm:grid-cols-[7rem_1fr] sm:gap-6`}>
       <div className="relative aspect-square overflow-hidden rounded-xl bg-areia">
         {item.imagem ? (
           <Image src={item.imagem} alt="" fill sizes="112px" className="object-cover" />
         ) : (
-          <ArteProduto categoria={item.produto} className="size-full" />
+          <ArteProduto categoria={item.categoria} className="size-full" />
         )}
       </div>
       <div className={indisponivel ? "text-suave" : ""}>

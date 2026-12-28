@@ -38,14 +38,14 @@ export function Navegacao({ nome }: { nome: string }) {
           </button>
         </div>
       </div>
-      <nav aria-label="Administração" className="mt-2 overflow-x-auto px-2 pb-2 lg:mt-9 lg:px-0">
-        <ul className="flex gap-1 lg:flex-col">
+      <nav aria-label="Administração" className="mt-1 px-2 pb-2 lg:mt-9 lg:px-0">
+        <ul className="flex justify-between gap-1 sm:justify-start lg:flex-col">
           {LINKS.map(({ href, rotulo, Icone }) => (
             <li key={href}>
               <Link
                 href={href}
                 aria-current={ativo(href) ? "page" : undefined}
-                className={`${acao} aria-[current=page]:bg-coral aria-[current=page]:font-semibold aria-[current=page]:text-cacau`}
+                className={`${acao} transition-colors max-sm:px-2 max-sm:text-sm aria-[current=page]:bg-coral aria-[current=page]:font-semibold aria-[current=page]:text-cacau`}
               >
                 <Icone aria-hidden className="hidden size-5 sm:block" />
                 {rotulo}

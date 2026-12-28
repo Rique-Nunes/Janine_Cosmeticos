@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, ImagePlus, Plus, Trash2, X } from "lucide-react"
 import { api, mensagemDe } from "@/lib/api";
 import { escreverPreco, lerPreco, reais } from "@/lib/formato";
 import type { CategoriaAdmin, Imagem, ProdutoAdmin } from "@/lib/tipos";
+import { useAvisoDeSaida } from "@/lib/usar-aviso-saida";
 import { useEnvio } from "@/lib/usar-envio";
 import { Campo, CampoTexto, Erro, Selecao } from "../campo";
 import { useLoja } from "../loja";
@@ -88,6 +89,8 @@ function Formulario({ produto: inicial, categorias }: { produto?: ProdutoAdmin; 
   const [promocao, setPromocao] = useState(escreverPreco(inicial?.preco_promocional));
   const [custo, setCusto] = useState(escreverPreco(inicial?.preco_compra ?? "0"));
   const proxima = useRef(-1);
+  const [alterado, setAlterado] = useState(false);
+  useAvisoDeSaida(alterado);
 
   const mudarLinha = (chave: number, mudanca: Partial<LinhaVariacao>) =>
     setLinhas((atual) => atual.map((l) => (l.chave === chave ? { ...l, ...mudanca } : l)));
@@ -121,6 +124,7 @@ function Formulario({ produto: inicial, categorias }: { produto?: ProdutoAdmin; 
         metodo: produto ? "PUT" : "POST",
         corpo,
       });
+      setAlterado(false);
       if (produto) {
         setProduto(salvo);
         setLinhas(linhasDe(salvo));
@@ -136,6 +140,7 @@ function Formulario({ produto: inicial, categorias }: { produto?: ProdutoAdmin; 
     if (!produto || !window.confirm(`Excluir “${produto.nome}”? Ele sai da loja e do painel.`)) return;
     const ok = await enviar(() => api(`/admin/produtos/${produto.id}`, { metodo: "DELETE" }));
     if (ok) {
+      setAlterado(false);
       avisar("Produto excluído");
       router.push("/admin/produtos");
     }
@@ -162,7 +167,7 @@ function Formulario({ produto: inicial, categorias }: { produto?: ProdutoAdmin; 
 
       {produto && <Fotos key={produto.id} produtoId={produto.id} iniciais={produto.imagens} />}
 
-      <form method="post" onSubmit={salvar} className="space-y-6">
+      <form method="post" onSubmit={salvar} onChange={() => setAlterado(true)} className="space-y-6">
         <section className="cartao grid gap-4 p-6 md:grid-cols-2">
           <h2 className="text-xl md:col-span-2">Dados</h2>
           <Campo rotulo="Nome" name="nome" defaultValue={produto?.nome} required minLength={2} maxLength={150} erro={campos.nome} className="md:col-span-2" />
@@ -233,7 +238,10 @@ function Formulario({ produto: inicial, categorias }: { produto?: ProdutoAdmin; 
                       </label>
                     ) : (
                       linhas.length > 1 && (
-                        <button type="button" onClick={() => setLinhas((a) => a.filter((x) => x.chave !== l.chave))} className="flex min-h-11 items-center gap-2 font-medium text-brasa hover:underline">
+                        <button type="button" onClick={() => {
+                            setLinhas((a) => a.filter((x) => x.chave !== l.chave));
+                            setAlterado(true);
+                          }} className="flex min-h-11 items-center gap-2 font-medium text-brasa hover:underline">
                           <Trash2 aria-hidden className="size-4" /> Remover
                         </button>
                       )
@@ -250,7 +258,7 @@ function Formulario({ produto: inicial, categorias }: { produto?: ProdutoAdmin; 
         </section>
 
         <Erro>{erro}</Erro>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-linha bg-creme px-4 py-3 md:-mx-8 md:px-8">
           <button disabled={enviando} className="botao botao-coral">
             {enviando ? "Salvando…" : produto ? "Salvar produto" : "Criar produto"}
           </button>

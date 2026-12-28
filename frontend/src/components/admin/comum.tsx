@@ -73,13 +73,13 @@ export function Estado({ erro, carregando }: { erro: string; carregando: boolean
   return null;
 }
 
-export function Miniatura({ imagem, nome }: { imagem: string | null; nome: string }) {
+export function Miniatura({ imagem, categoria }: { imagem: string | null; categoria: string }) {
   return (
     <span className="relative block size-12 shrink-0 overflow-hidden rounded-lg bg-areia">
       {imagem ? (
         <Image src={imagem} alt="" fill sizes="48px" className="object-cover" />
       ) : (
-        <ArteProduto categoria={nome} className="size-full" />
+        <ArteProduto categoria={categoria} className="size-full" />
       )}
     </span>
   );

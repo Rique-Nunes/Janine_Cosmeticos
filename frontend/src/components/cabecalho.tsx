@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef } from "react";
 import { Menu, Search, ShoppingBag, UserRound, X } from "lucide-react";
 import type { Categoria } from "@/lib/tipos";
 import { useLoja } from "./loja";
 import { Logo } from "./logo";
+import { SinalNavegacao } from "./sinal-navegacao";
 
 const ICONE = "grid size-11 place-items-center rounded-full hover:bg-areia";
 
@@ -43,9 +44,13 @@ export function Cabecalho({ categorias }: { categorias: Categoria[] }) {
           <Logo />
         </Link>
 
-        <Busca className="order-last w-full md:order-none md:mx-auto md:max-w-xl" />
+        <div className="order-last w-full md:order-none md:mx-auto md:max-w-xl">
+          <Suspense fallback={<Busca />}>
+            <BuscaAtual />
+          </Suspense>
+        </div>
 
-        <Link href={conta.href} className={`${ICONE} md:flex md:w-auto md:gap-2 md:px-4`}>
+        <Link href={conta.href} className={`${ICONE} md:-mr-6 md:flex md:w-auto md:gap-2 md:px-4`}>
           <UserRound aria-hidden className="size-[1.375rem]" />
           <span className="sr-only max-w-32 truncate text-sm font-medium md:not-sr-only">
             {conta.rotulo}
@@ -59,8 +64,9 @@ export function Cabecalho({ categorias }: { categorias: Categoria[] }) {
           <ShoppingBag aria-hidden className="size-[1.375rem]" />
           {quantidade > 0 && (
             <span
+              key={quantidade}
               aria-hidden
-              className="absolute top-0.5 right-0 grid h-5 min-w-5 place-items-center rounded-full bg-coral px-1 text-xs font-bold"
+              className="pular absolute top-0.5 right-0 grid h-5 min-w-5 place-items-center rounded-full bg-coral px-1 text-xs font-bold"
             >
               {quantidade}
             </span>
@@ -75,9 +81,10 @@ export function Cabecalho({ categorias }: { categorias: Categoria[] }) {
               <Link
                 href={l.href}
                 aria-current={caminho === l.href ? "page" : undefined}
-                className="block rounded-full px-3 py-2 text-[0.9375rem] hover:bg-areia aria-[current=page]:bg-cacau aria-[current=page]:text-branco"
+                className="block rounded-full px-3 py-2 text-[0.9375rem] transition-colors hover:bg-areia aria-[current=page]:bg-cacau aria-[current=page]:text-branco"
               >
                 {l.rotulo}
+                <SinalNavegacao />
               </Link>
             </li>
           ))}
@@ -88,7 +95,7 @@ export function Cabecalho({ categorias }: { categorias: Categoria[] }) {
         ref={menu}
         aria-label="Menu"
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-        className="m-0 h-dvh max-h-none w-[min(20rem,85vw)] max-w-none bg-creme text-cacau"
+        className="gaveta painel-movel m-0 h-dvh max-h-none w-[min(20rem,85vw)] max-w-none bg-creme text-cacau"
       >
         <div className="flex min-h-full flex-col p-5">
           <div className="flex items-center justify-between">
@@ -111,6 +118,7 @@ export function Cabecalho({ categorias }: { categorias: Categoria[] }) {
                   className="block py-3.5 font-titulo text-xl font-medium aria-[current=page]:text-brasa"
                 >
                   {l.rotulo}
+                  <SinalNavegacao />
                 </Link>
               </li>
             ))}
@@ -124,16 +132,24 @@ export function Cabecalho({ categorias }: { categorias: Categoria[] }) {
   );
 }
 
-function Busca({ className }: { className: string }) {
+/** Mantém na caixa o que foi buscado, para refinar sem digitar tudo de novo. */
+function BuscaAtual() {
+  const busca = useSearchParams().get("busca") ?? "";
+  return <Busca key={busca} inicial={busca} />;
+}
+
+function Busca({ inicial = "" }: { inicial?: string }) {
   // Formulário GET comum: funciona mesmo antes do JavaScript carregar.
   return (
-    <form action="/produtos" role="search" className={`relative ${className}`}>
+    <form action="/produtos" role="search" className="relative">
       <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-suave" />
       <input
         type="search"
         name="busca"
         required
         maxLength={100}
+        defaultValue={inicial}
+        enterKeyHint="search"
         aria-label="Buscar produtos"
         placeholder="Buscar batom, secador, shampoo…"
         className="entrada rounded-full pl-12"

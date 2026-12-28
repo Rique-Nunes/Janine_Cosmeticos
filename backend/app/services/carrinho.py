@@ -200,6 +200,7 @@ def montar(db: Session, carrinho: Carrinho | None) -> CarrinhoOut:
                     slug=produto.slug,
                     variacao=variacao.nome,
                     marca=produto.marca,
+                    categoria=produto.categoria.nome,
                     imagem=produto.imagens[0].url if produto.imagens else None,
                     preco=preco,
                     quantidade=linha.quantidade,

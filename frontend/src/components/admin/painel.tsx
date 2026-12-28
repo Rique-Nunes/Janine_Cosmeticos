@@ -33,7 +33,7 @@ export function Painel() {
                 <ul className="mt-2 divide-y divide-linha">
                   {dados.alertas.map((a) => (
                     <li key={a.variacao_id} className="flex items-center gap-3 py-3">
-                      <Miniatura imagem={a.imagem} nome={a.produto} />
+                      <Miniatura imagem={a.imagem} categoria={a.categoria} />
                       <p className="min-w-0 flex-1">
                         <Link href={`/admin/produtos/${a.produto_id}`} className="font-medium hover:underline">
                           {a.produto}
