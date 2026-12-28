@@ -669,6 +669,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/dois-fatores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Situacao */
+        get: operations["situacao_api_admin_dois_fatores_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dois-fatores/iniciar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Iniciar
+         * @description Cria a chave do aplicativo. O login só muda depois de `ativar`.
+         */
+        post: operations["iniciar_api_admin_dois_fatores_iniciar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dois-fatores/ativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ativar */
+        post: operations["ativar_api_admin_dois_fatores_ativar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dois-fatores/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Desativar */
+        post: operations["desativar_api_admin_dois_fatores_desativar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/saude": {
         parameters: {
             query?: never;
@@ -690,6 +761,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AtivarDoisFatoresIn */
+        AtivarDoisFatoresIn: {
+            /** Codigo */
+            codigo: string;
+        };
         /** Body_enviar_imagem_api_admin_produtos__produto_id__imagens_post */
         Body_enviar_imagem_api_admin_produtos__produto_id__imagens_post: {
             /**
@@ -709,6 +785,11 @@ export interface components {
             email: string;
             /** Senha */
             senha: string;
+            /**
+             * Recado
+             * @default
+             */
+            recado: string;
         };
         /** CarrinhoAdicionarIn */
         CarrinhoAdicionarIn: {
@@ -819,6 +900,18 @@ export interface components {
              */
             total_produtos: number;
         };
+        /** CodigosRecuperacao */
+        CodigosRecuperacao: {
+            /** Codigos */
+            codigos: string[];
+        };
+        /** ConfiguracaoDoisFatores */
+        ConfiguracaoDoisFatores: {
+            /** Chave */
+            chave: string;
+            /** Qr */
+            qr: string;
+        };
         /** ConfiguracaoLojaDados */
         ConfiguracaoLojaDados: {
             /**
@@ -917,6 +1010,20 @@ export interface components {
             alertas: components["schemas"]["EstoqueLinha"][];
             /** Movimentacoes */
             movimentacoes: components["schemas"]["MovimentacaoOut"][];
+        };
+        /** DesativarDoisFatoresIn */
+        DesativarDoisFatoresIn: {
+            /** Senha */
+            senha: string;
+            /** Codigo */
+            codigo: string;
+        };
+        /** DoisFatoresOut */
+        DoisFatoresOut: {
+            /** Ativo */
+            ativo: boolean;
+            /** Codigos Restantes */
+            codigos_restantes: number;
         };
         /** EmailIn */
         EmailIn: {
@@ -1035,6 +1142,11 @@ export interface components {
             email: string;
             /** Senha */
             senha: string;
+            /**
+             * Codigo
+             * @default
+             */
+            codigo: string;
         };
         /** LojaOut */
         LojaOut: {
@@ -1326,6 +1438,11 @@ export interface components {
         RedefinirSenhaIn: {
             /** Token */
             token: string;
+            /** Senha */
+            senha: string;
+        };
+        /** SenhaIn */
+        SenhaIn: {
             /** Senha */
             senha: string;
         };
@@ -2846,6 +2963,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+        };
+    };
+    situacao_api_admin_dois_fatores_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoisFatoresOut"];
+                };
+            };
+        };
+    };
+    iniciar_api_admin_dois_fatores_iniciar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SenhaIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracaoDoisFatores"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ativar_api_admin_dois_fatores_ativar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AtivarDoisFatoresIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodigosRecuperacao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    desativar_api_admin_dois_fatores_desativar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DesativarDoisFatoresIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mensagem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

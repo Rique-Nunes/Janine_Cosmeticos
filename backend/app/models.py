@@ -3,6 +3,7 @@ from decimal import Decimal
 from enum import StrEnum
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     DateTime,
     Enum,
@@ -58,6 +59,10 @@ class Usuario(ComData, Base):
     telefone: Mapped[str | None] = mapped_column(String(11))
     cpf: Mapped[str | None] = mapped_column(String(11))
     email_verificado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Verificação em duas etapas. Só exige código quando `totp_ativado_em` está preenchido.
+    totp_segredo: Mapped[str | None] = mapped_column(String(32))
+    totp_ultimo: Mapped[int | None] = mapped_column(BigInteger)
+    totp_ativado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     enderecos: Mapped[list[Endereco]] = relationship(
         cascade="all, delete-orphan", order_by="Endereco.id"
@@ -104,6 +109,18 @@ class TokenEmail(ComData, Base):
     expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
     usuario: Mapped[Usuario] = relationship()
+
+
+class CodigoRecuperacao(Base):
+    """Entrada de uso único para quem perdeu o aplicativo autenticador."""
+
+    __tablename__ = "codigos_recuperacao"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="CASCADE"), index=True
+    )
+    codigo_hash: Mapped[str] = mapped_column(String(64))
 
 
 class Aparelho(Base):

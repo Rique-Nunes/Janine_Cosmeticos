@@ -86,7 +86,7 @@ def excluir_endereco(endereco_id: int, usuario: UsuarioLogado, db: Db) -> None:
     db.commit()
 
 
-def _conferir_senha(db: Session, usuario: Usuario, senha: str, campo: str) -> None:
+def conferir_senha(db: Session, usuario: Usuario, senha: str, campo: str) -> None:
     limitar(db, "confirmar-senha", str(usuario.id), 8, timedelta(minutes=15))
     if not senha_confere(senha, usuario.senha_hash):
         raise HTTPException(400, f"{campo} incorreta.")
@@ -105,7 +105,7 @@ def trocar_senha(
     if usuario.senha_hash is None:
         raise HTTPException(409, "Sua conta não tem senha. Crie uma em “Esqueci minha senha”.")
     conferir_senha_nova(dados.senha_nova, usuario.email, usuario.papel)
-    _conferir_senha(db, usuario, dados.senha_atual, "Senha atual")
+    conferir_senha(db, usuario, dados.senha_atual, "Senha atual")
     usuario.senha_hash = gerar_hash_senha(dados.senha_nova)
     # Desconecta os outros aparelhos e invalida links de recuperação já enviados.
     encerrar_sessoes(db, usuario.id)
@@ -150,7 +150,7 @@ def excluir_conta(
     if usuario.papel is Papel.ADMIN:
         raise HTTPException(403, "Contas da administração não são excluídas por aqui.")
     if usuario.senha_hash is not None:
-        _conferir_senha(db, usuario, dados.confirmacao, "Senha")
+        conferir_senha(db, usuario, dados.confirmacao, "Senha")
     elif dados.confirmacao.strip().lower() != usuario.email:
         raise HTTPException(400, "Digite o e-mail da sua conta para confirmar.")
     db.execute(delete(Usuario).where(Usuario.id == usuario.id))

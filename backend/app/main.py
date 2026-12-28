@@ -15,7 +15,7 @@ from app.config import obter_config
 from app.db import Db, SessaoLocal
 from app.limites import segundos_de_espera
 from app.models import Aparelho, Carrinho, Sessao, Tentativa, TokenEmail
-from app.routers import admin, auth, carrinho, catalogo, conta, loja
+from app.routers import admin, auth, carrinho, catalogo, conta, doisfatores, loja
 from app.security import agora
 from app.services.carrinho import DURACAO as DURACAO_CARRINHO
 
@@ -163,7 +163,7 @@ def _traduzir(item: dict) -> str:
 
 
 api = APIRouter(prefix="/api")
-for modulo in (auth, catalogo, loja, carrinho, conta, admin):
+for modulo in (auth, catalogo, loja, carrinho, conta, admin, doisfatores):
     api.include_router(modulo.router)
 
 

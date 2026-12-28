@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api, mensagemDe } from "@/lib/api";
-import type { Usuario } from "@/lib/tipos";
+import { useEntrada } from "@/lib/usar-entrada";
 import { useEnvio } from "@/lib/usar-envio";
-import { Campo, Erro } from "./campo";
+import { Campo, CampoCodigo, Erro } from "./campo";
 import { useLoja } from "./loja";
 
 function BotaoGoogle({ proximo }: { proximo: string }) {
@@ -38,12 +38,13 @@ export function FormularioEntrar({ google, proximo, erroInicial }: Acesso & { er
   const router = useRouter();
   const { recarregar } = useLoja();
   const { enviando, erro, campos, enviar } = useEnvio();
+  const { pedeCodigo, entrar } = useEntrada();
 
   function aoEnviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const corpo = Object.fromEntries(new FormData(e.currentTarget));
+    const formulario = e.currentTarget;
     void enviar(async () => {
-      const usuario = await api<Usuario>("/auth/login", { metodo: "POST", corpo });
+      const usuario = await entrar(formulario);
       await recarregar();
       router.push(usuario.papel === "admin" && proximo === "/" ? "/admin" : proximo);
       router.refresh();
@@ -54,9 +55,12 @@ export function FormularioEntrar({ google, proximo, erroInicial }: Acesso & { er
     <>
       {google && <BotaoGoogle proximo={proximo} />}
       <form method="post" onSubmit={aoEnviar} className="space-y-4">
-        <Erro>{erro || (enviando ? "" : erroInicial)}</Erro>
+        <Erro>{campos.codigo ? "" : erro || (enviando ? "" : erroInicial)}</Erro>
         <Campo rotulo="E-mail" name="email" type="email" autoComplete="email" required erro={campos.email} />
         <Campo rotulo="Senha" name="senha" type="password" autoComplete="current-password" required erro={campos.senha} />
+        {pedeCodigo && (
+          <CampoCodigo focar ajuda="Do aplicativo no celular ou um código de recuperação." erro={campos.codigo} />
+        )}
         <Link href="/esqueci-senha" className="link inline-block py-1 text-[0.9375rem]">
           Esqueci minha senha
         </Link>

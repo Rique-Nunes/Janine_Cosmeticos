@@ -4,7 +4,7 @@ import secrets
 from datetime import timedelta
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -45,7 +45,7 @@ from app.security import (
     senha_confere,
 )
 from app.security import log as seguranca
-from app.services import carrinho, email, google
+from app.services import carrinho, doisfatores, email, google
 from app.services.senhas import problema_na_senha
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -109,8 +109,15 @@ def cadastrar(
     return usuario_out(usuario)
 
 
-@router.post("/login")
-def entrar(dados: LoginIn, request: Request, response: Response, db: Db) -> UsuarioOut:
+def _pedir_codigo(aviso: str) -> JSONResponse:
+    """O site mostra o campo do código quando recebe este erro."""
+    return JSONResponse({"detail": aviso, "campos": {"codigo": aviso}}, 401)
+
+
+@router.post("/login", response_model=UsuarioOut)
+def entrar(
+    dados: LoginIn, request: Request, response: Response, db: Db
+) -> UsuarioOut | JSONResponse:
     ip = ip_do_cliente(request)
     limitar(db, "login-ip", ip, 50, QUINZE_MINUTOS)
     usuario = db.scalar(select(Usuario).where(Usuario.email == dados.email))
@@ -129,6 +136,15 @@ def entrar(dados: LoginIn, request: Request, response: Response, db: Db) -> Usua
     ):
         seguranca.warning("login_recusado ip=%s usuario=%s", ip, usuario.id if usuario else "-")
         raise HTTPException(401, "E-mail ou senha incorretos.")
+
+    if usuario.totp_ativado_em is not None:
+        if not dados.codigo:
+            return _pedir_codigo("Digite o código do aplicativo autenticador.")
+        limitar(db, "dois-fatores", str(usuario.id), 10, UMA_HORA)
+        if not doisfatores.segunda_etapa(db, usuario, dados.codigo):
+            seguranca.warning("codigo_recusado ip=%s usuario=%s", ip, usuario.id)
+            return _pedir_codigo("Código incorreto ou já usado.")
+        limpar_tentativas(db, "dois-fatores", str(usuario.id))
 
     limpar_tentativas(db, "login", f"{ip}:{dados.email}")
     if aparelho:

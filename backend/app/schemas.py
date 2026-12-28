@@ -111,6 +111,8 @@ class CadastroIn(BaseModel):
 class LoginIn(BaseModel):
     email: Email
     senha: Annotated[str, Field(min_length=1, max_length=128)]
+    # Só para contas com verificação em duas etapas.
+    codigo: Annotated[str, Field(max_length=30)] = ""
 
 
 class EmailIn(BaseModel):
@@ -438,6 +440,38 @@ class DashboardOut(BaseModel):
     clientes: int
     alertas: list[EstoqueLinha]
     movimentacoes: list[MovimentacaoOut]
+
+
+# Verificação em duas etapas
+
+
+Codigo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=6, max_length=30)]
+
+
+class SenhaIn(BaseModel):
+    senha: Annotated[str, Field(min_length=1, max_length=128)]
+
+
+class AtivarDoisFatoresIn(BaseModel):
+    codigo: Codigo
+
+
+class DesativarDoisFatoresIn(SenhaIn):
+    codigo: Codigo
+
+
+class DoisFatoresOut(BaseModel):
+    ativo: bool
+    codigos_restantes: int
+
+
+class ConfiguracaoDoisFatores(BaseModel):
+    chave: str
+    qr: str
+
+
+class CodigosRecuperacao(BaseModel):
+    codigos: list[str]
 
 
 # Dados da loja

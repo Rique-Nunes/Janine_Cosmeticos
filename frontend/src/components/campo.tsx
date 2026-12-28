@@ -67,6 +67,25 @@ function EntradaSenha(props: React.ComponentProps<"input">) {
   );
 }
 
+/** Código da verificação em duas etapas. Aceita letras: pode ser um código de recuperação. */
+export function CampoCodigo({ erro, ajuda, focar }: Pick<Extra, "erro" | "ajuda"> & { focar?: boolean }) {
+  return (
+    <Campo
+      rotulo="Código"
+      name="codigo"
+      autoComplete="one-time-code"
+      autoCapitalize="characters"
+      spellCheck={false}
+      minLength={6}
+      maxLength={30}
+      required
+      autoFocus={focar}
+      ajuda={ajuda}
+      erro={erro}
+    />
+  );
+}
+
 export function CampoTexto({ rotulo, erro, ajuda, className, ...resto }: Extra & React.ComponentProps<"textarea">) {
   const id = useId();
   const extra = { rotulo, erro, ajuda, className };

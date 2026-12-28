@@ -16,6 +16,9 @@ export type DadosLoja = S["LojaOut"];
 export type PaginaTexto = S["PaginaTexto"];
 export type ConfiguracaoLoja = S["ConfiguracaoLojaDados"];
 
+export type DoisFatores = S["DoisFatoresOut"];
+export type ConfiguracaoDoisFatores = S["ConfiguracaoDoisFatores"];
+
 export type CategoriaAdmin = S["CategoriaAdminOut"];
 export type ProdutoAdmin = S["ProdutoAdminOut"];
 export type PaginaProdutosAdmin = S["PaginaProdutosAdmin"];

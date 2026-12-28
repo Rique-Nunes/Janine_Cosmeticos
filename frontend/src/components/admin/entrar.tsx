@@ -2,18 +2,19 @@
 
 import { api, ErroApi } from "@/lib/api";
 import { irComCargaCompleta } from "@/lib/navegar";
-import type { Usuario } from "@/lib/tipos";
+import { useEntrada } from "@/lib/usar-entrada";
 import { useEnvio } from "@/lib/usar-envio";
-import { Campo, Erro } from "../campo";
+import { Campo, CampoCodigo, Erro } from "../campo";
 
 export function EntrarAdmin() {
   const { enviando, erro, campos, enviar } = useEnvio();
+  const { pedeCodigo, entrar } = useEntrada();
 
   function aoEnviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const corpo = Object.fromEntries(new FormData(e.currentTarget));
+    const formulario = e.currentTarget;
     void enviar(async () => {
-      const usuario = await api<Usuario>("/auth/login", { metodo: "POST", corpo });
+      const usuario = await entrar(formulario);
       if (usuario.papel !== "admin") {
         await api("/auth/logout", { metodo: "POST" });
         throw new ErroApi(403, "Esta conta não tem acesso à administração.");
@@ -25,9 +26,12 @@ export function EntrarAdmin() {
 
   return (
     <form method="post" onSubmit={aoEnviar} className="space-y-4">
-      <Erro>{erro}</Erro>
+      <Erro>{campos.codigo ? "" : erro}</Erro>
       <Campo rotulo="E-mail" name="email" type="email" autoComplete="username" required erro={campos.email} />
       <Campo rotulo="Senha" name="senha" type="password" autoComplete="current-password" required erro={campos.senha} />
+      {pedeCodigo && (
+        <CampoCodigo focar ajuda="Do aplicativo no celular ou um código de recuperação." erro={campos.codigo} />
+      )}
       <button disabled={enviando} className="botao botao-escuro w-full">
         {enviando ? "Entrando…" : "Entrar"}
       </button>
