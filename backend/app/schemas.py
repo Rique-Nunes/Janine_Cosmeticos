@@ -16,6 +16,7 @@ from pydantic import (
 )
 
 from app.models import Papel, TipoMovimentacao
+from app.services.senhas import senha_comum
 from app.services.texto import cnpj_valido, cpf_valido, so_digitos
 
 
@@ -23,6 +24,12 @@ def _texto(maximo: int, minimo: int = 1):
     return Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=minimo, max_length=maximo)
     ]
+
+
+def _senha_nova(valor: str) -> str:
+    if senha_comum(valor):
+        raise ValueError("Esta senha é fácil de adivinhar. Misture palavras e números")
+    return valor
 
 
 def _cpf(valor: str) -> str:
@@ -77,7 +84,7 @@ def _vazio_vira_nulo(valor: object) -> object:
 
 Vazio = BeforeValidator(_vazio_vira_nulo)
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
-Senha = Annotated[str, Field(min_length=8, max_length=128)]
+Senha = Annotated[str, Field(min_length=8, max_length=128), AfterValidator(_senha_nova)]
 Preco = Annotated[Decimal, Field(ge=0, max_digits=10, decimal_places=2)]
 Quantidade = Annotated[int, Field(ge=1, le=99)]
 

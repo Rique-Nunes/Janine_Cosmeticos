@@ -1,12 +1,12 @@
 from datetime import timedelta
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.db import Db
 from app.models import Endereco, Papel, TokenEmail, Usuario
-from app.routers.auth import usuario_out
+from app.routers.auth import conferir_senha_nova, usuario_out
 from app.schemas import (
     DadosExportados,
     EnderecoIn,
@@ -25,11 +25,13 @@ from app.security import (
     apagar_cookie,
     encerrar_sessoes,
     gerar_hash_senha,
+    ip_do_cliente,
     limitar,
     limpar_tentativas,
     senha_confere,
 )
-from app.services import carrinho
+from app.security import log as seguranca
+from app.services import carrinho, email
 
 router = APIRouter(prefix="/conta", tags=["conta"])
 
@@ -92,10 +94,16 @@ def _conferir_senha(db: Session, usuario: Usuario, senha: str, campo: str) -> No
 
 @router.post("/senha")
 def trocar_senha(
-    dados: TrocarSenhaIn, usuario: UsuarioLogado, response: Response, db: Db
+    dados: TrocarSenhaIn,
+    usuario: UsuarioLogado,
+    request: Request,
+    response: Response,
+    db: Db,
+    tarefas: BackgroundTasks,
 ) -> Mensagem:
     if usuario.senha_hash is None:
         raise HTTPException(409, "Sua conta não tem senha. Crie uma em “Esqueci minha senha”.")
+    conferir_senha_nova(dados.senha_nova, usuario.email, usuario.papel)
     _conferir_senha(db, usuario, dados.senha_atual, "Senha atual")
     usuario.senha_hash = gerar_hash_senha(dados.senha_nova)
     # Desconecta os outros aparelhos e invalida links de recuperação já enviados.
@@ -103,6 +111,8 @@ def trocar_senha(
     db.execute(delete(TokenEmail).where(TokenEmail.usuario_id == usuario.id))
     abrir_sessao(db, response, usuario)
     db.commit()
+    seguranca.info("senha_trocada ip=%s usuario=%s", ip_do_cliente(request), usuario.id)
+    tarefas.add_task(email.enviar_aviso_senha, usuario.email)
     return Mensagem(mensagem="Senha alterada. Os outros aparelhos foram desconectados.")
 
 

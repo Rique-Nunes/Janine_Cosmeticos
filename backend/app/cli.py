@@ -14,10 +14,13 @@ from app.db import SessaoLocal
 from app.models import Papel, Usuario
 from app.schemas import CadastroIn
 from app.security import agora, encerrar_sessoes, gerar_hash_senha
+from app.services.senhas import MINIMO_ADMIN, problema_na_senha
 
 
 def criar_admin(nome: str, email: str, senha: str) -> str:
     dados = CadastroIn(nome=nome, email=email, senha=senha)
+    if problema := problema_na_senha(dados.senha, dados.email, Papel.ADMIN):
+        raise ValueError(problema)
     with SessaoLocal() as db:
         usuario = db.scalar(select(Usuario).where(Usuario.email == dados.email))
         acao = "atualizado" if usuario else "criado"
@@ -48,7 +51,7 @@ def main() -> None:
     if args.senha_stdin:
         senha = sys.stdin.readline().rstrip("\r\n")
     else:
-        senha = getpass.getpass("Senha (mínimo 8 caracteres): ")
+        senha = getpass.getpass(f"Senha (mínimo {MINIMO_ADMIN} caracteres): ")
         if senha != getpass.getpass("Repita a senha: "):
             sys.exit("As senhas não conferem.")
     try:
@@ -56,6 +59,8 @@ def main() -> None:
     except ValidationError as erro:
         # Sem o valor recebido: ele pode ser a senha.
         sys.exit("\n".join(f"{e['loc'][0]}: {e['msg']}" for e in erro.errors()))
+    except ValueError as erro:
+        sys.exit(str(erro))
 
 
 if __name__ == "__main__":

@@ -7,7 +7,15 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.config import obter_config
 
-engine = create_engine(obter_config().database_url, pool_pre_ping=True, pool_size=5, max_overflow=5)
+# Uma consulta presa não pode segurar as conexões da loja.
+LIMITES = "-c statement_timeout=15000 -c idle_in_transaction_session_timeout=60000"
+engine = create_engine(
+    obter_config().database_url,
+    pool_pre_ping=True,
+    pool_size=5,
+    max_overflow=5,
+    connect_args={"options": LIMITES},
+)
 SessaoLocal = sessionmaker(engine, expire_on_commit=False)
 
 

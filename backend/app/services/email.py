@@ -8,7 +8,18 @@ from app.config import obter_config
 log = logging.getLogger("janine.email")
 
 
-def _enviar(destino: str, assunto: str, titulo: str, texto: str, botao: str, link: str) -> None:
+IGNORAR = "Se você não pediu isso, pode ignorar esta mensagem."
+
+
+def _enviar(
+    destino: str,
+    assunto: str,
+    titulo: str,
+    texto: str,
+    botao: str,
+    link: str,
+    rodape: str = IGNORAR,
+) -> None:
     config = obter_config()
     if not config.resend_api_key:
         if config.ambiente == "desenvolvimento":
@@ -26,7 +37,7 @@ def _enviar(destino: str, assunto: str, titulo: str, texto: str, botao: str, lin
     <a href="{escape(link)}" style="display:inline-block;background:#382820;color:#fff;
        padding:14px 24px;border-radius:999px;text-decoration:none">{escape(botao)}</a>
     <p style="font-size:13px;color:#6F5B51;margin:24px 0 0">
-      Se você não pediu isso, pode ignorar esta mensagem.</p>
+      {escape(rodape)}</p>
   </div>
 </div>"""
     try:
@@ -67,4 +78,16 @@ def enviar_verificacao(destino: str, token: str) -> None:
         "Confirme seu e-mail para proteger sua conta. O link vale por 3 dias.",
         "Confirmar e-mail",
         f"{obter_config().url_publica}/verificar-email#token={token}",
+    )
+
+
+def enviar_aviso_senha(destino: str) -> None:
+    _enviar(
+        destino,
+        "Sua senha foi alterada",
+        "Sua senha foi alterada",
+        "A senha da sua conta acabou de mudar. Se foi você, não precisa fazer nada.",
+        "Não fui eu",
+        f"{obter_config().url_publica}/esqueci-senha",
+        "Se não foi você, crie uma senha nova pelo botão acima.",
     )

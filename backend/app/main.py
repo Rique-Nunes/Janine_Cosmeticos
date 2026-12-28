@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import re
 from contextlib import asynccontextmanager, suppress
 from datetime import timedelta
 
@@ -8,6 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import delete, text
+from sqlalchemy.exc import DataError
 
 from app.config import obter_config
 from app.db import Db, SessaoLocal
@@ -20,9 +22,22 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(messag
 # O httpx registra cada URL chamada em INFO; não há por que guardar isso.
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
+
+def _sem_query(registro: logging.LogRecord) -> bool:
+    """Tira a query do log de acesso: ela traz buscas e o código do login com Google."""
+    if isinstance(registro.args, tuple) and len(registro.args) == 5:
+        cliente, metodo, caminho, *resto = registro.args
+        registro.args = (cliente, metodo, str(caminho).split("?")[0], *resto)
+    return True
+
+
+logging.getLogger("uvicorn.access").addFilter(_sem_query)
+
 config = obter_config()
 INTERVALO_LIMPEZA = 6 * 60 * 60
-CORPO_MAXIMO = 10 * 1024 * 1024
+CORPO_MAXIMO = 1024 * 1024
+CORPO_MAXIMO_FOTO = 10 * 1024 * 1024
+ENVIO_DE_FOTO = re.compile(r"/api/admin/produtos/\d+/imagens")
 METODOS_DE_LEITURA = {"GET", "HEAD", "OPTIONS"}
 
 
@@ -84,17 +99,24 @@ async def proteger(request: Request, seguir):
     if request.method not in METODOS_DE_LEITURA:
         # Navegadores sempre enviam Origin em escritas: outro site não consegue agir pela cliente.
         origem = request.headers.get("origin")
-        if origem is not None and origem not in ORIGENS_PERMITIDAS:
+        de_outro_site = request.headers.get("sec-fetch-site") == "cross-site"
+        if de_outro_site or (origem is not None and origem not in ORIGENS_PERMITIDAS):
             return JSONResponse({"detail": "Origem não permitida."}, 403)
         tamanho = request.headers.get("content-length")
         if tamanho is None and "transfer-encoding" in request.headers:
             return JSONResponse({"detail": "Informe o tamanho do envio."}, 411)
-        if tamanho and (not tamanho.isdigit() or int(tamanho) > CORPO_MAXIMO):
+        foto = ENVIO_DE_FOTO.fullmatch(request.url.path)
+        maximo = CORPO_MAXIMO_FOTO if foto else CORPO_MAXIMO
+        if tamanho and (not tamanho.isdigit() or int(tamanho) > maximo):
             return JSONResponse({"detail": "Envio grande demais."}, 413)
     resposta = await seguir(request)
     resposta.headers["X-Content-Type-Options"] = "nosniff"
     if request.url.path.startswith("/api/"):
         resposta.headers.setdefault("Cache-Control", "no-store")
+        resposta.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    if request.url.path != "/api/docs":
+        # Aqui só saem JSON e imagens: nada deve ser executado nem embutido.
+        resposta.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
     return resposta
 
 
@@ -106,6 +128,12 @@ async def erro_de_validacao(_: Request, erro: RequestValidationError) -> JSONRes
         campo = ".".join(str(p) for p in item["loc"][1:]) or "geral"
         campos.setdefault(campo, _traduzir(item))
     return JSONResponse({"detail": next(iter(campos.values())), "campos": campos}, 422)
+
+
+@app.exception_handler(DataError)
+async def valor_recusado_pelo_banco(_: Request, __: DataError) -> JSONResponse:
+    """Número fora do limite da coluna ou caractere nulo: erro de quem enviou, não do servidor."""
+    return JSONResponse({"detail": "Valor inválido."}, 422)
 
 
 def _traduzir(item: dict) -> str:

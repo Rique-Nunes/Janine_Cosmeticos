@@ -39,14 +39,17 @@ from app.security import (
     ip_do_cliente,
     limitar,
     limpar_tentativas,
+    nome_cookie,
     senha_confere,
 )
+from app.security import log as seguranca
 from app.services import carrinho, email, google
+from app.services.senhas import problema_na_senha
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 log = logging.getLogger("janine.auth")
 
-COOKIE_GOOGLE = "janine_google"
+COOKIE_GOOGLE = nome_cookie("janine_google", obter_config().cookie_seguro)
 QUINZE_MINUTOS = timedelta(minutes=15)
 UMA_HORA = timedelta(hours=1)
 
@@ -64,6 +67,11 @@ def usuario_out(usuario: Usuario) -> UsuarioOut:
     )
 
 
+def conferir_senha_nova(senha: str, endereco: str, papel: Papel) -> None:
+    if problema := problema_na_senha(senha, endereco, papel):
+        raise HTTPException(422, problema)
+
+
 @router.get("/opcoes")
 def opcoes() -> OpcoesLogin:
     return OpcoesLogin(google=obter_config().google_ativo)
@@ -78,6 +86,7 @@ def eu(usuario: UsuarioOpcional) -> UsuarioOut | None:
 def cadastrar(
     dados: CadastroIn, request: Request, response: Response, db: Db, tarefas: BackgroundTasks
 ) -> UsuarioOut:
+    conferir_senha_nova(dados.senha, dados.email, Papel.CLIENTE)
     limitar(db, "cadastro-ip", ip_do_cliente(request), 20, UMA_HORA)
     usuario = Usuario(nome=dados.nome, email=dados.email, senha_hash=gerar_hash_senha(dados.senha))
     db.add(usuario)
@@ -103,9 +112,12 @@ def entrar(dados: LoginIn, request: Request, response: Response, db: Db) -> Usua
     limitar(db, "login-conta", dados.email, 40, UMA_HORA)
 
     usuario = db.scalar(select(Usuario).where(Usuario.email == dados.email))
+    # Devolve a conexão ao banco antes do cálculo da senha, que pode esperar na fila.
+    db.commit()
     if not senha_confere(dados.senha, usuario.senha_hash if usuario else None) or (
         not usuario.ativo
     ):
+        seguranca.warning("login_recusado ip=%s usuario=%s", ip, usuario.id if usuario else "-")
         raise HTTPException(401, "E-mail ou senha incorretos.")
 
     limpar_tentativas(db, "login", f"{ip}:{dados.email}")
@@ -113,6 +125,8 @@ def entrar(dados: LoginIn, request: Request, response: Response, db: Db) -> Usua
     carrinho.unir_ao_entrar(db, request, response, usuario)
     abrir_sessao(db, response, usuario)
     db.commit()
+    if usuario.papel is Papel.ADMIN:
+        seguranca.info("login_admin ip=%s usuario=%s", ip, usuario.id)
     return usuario_out(usuario)
 
 
@@ -138,12 +152,18 @@ def esqueci_senha(dados: EmailIn, request: Request, db: Db, tarefas: BackgroundT
 
 
 @router.post("/redefinir-senha")
-def redefinir_senha(dados: RedefinirSenhaIn, db: Db) -> Mensagem:
+def redefinir_senha(
+    dados: RedefinirSenhaIn, request: Request, db: Db, tarefas: BackgroundTasks
+) -> Mensagem:
     usuario = consumir_token_email(db, dados.token, TipoToken.REDEFINIR_SENHA)
+    # Se a senha for recusada, nada é gravado e o link continua valendo.
+    conferir_senha_nova(dados.senha, usuario.email, usuario.papel)
     usuario.senha_hash = gerar_hash_senha(dados.senha)
     usuario.email_verificado_em = usuario.email_verificado_em or agora()
     encerrar_sessoes(db, usuario.id)
     db.commit()
+    seguranca.info("senha_redefinida ip=%s usuario=%s", ip_do_cliente(request), usuario.id)
+    tarefas.add_task(email.enviar_aviso_senha, usuario.email)
     return Mensagem(mensagem="Senha alterada. Entre com a senha nova.")
 
 

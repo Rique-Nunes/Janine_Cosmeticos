@@ -1,6 +1,9 @@
 import hashlib
+import ipaddress
+import logging
 import secrets
 from datetime import UTC, datetime, timedelta
+from threading import BoundedSemaphore
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, Response
@@ -12,8 +15,17 @@ from app.config import obter_config
 from app.db import Db
 from app.models import Papel, Sessao, Tentativa, TipoToken, TokenEmail, Usuario
 
-COOKIE_SESSAO = "janine_sessao"
-COOKIE_CARRINHO = "janine_carrinho"
+# Eventos de segurança: só ação, IP e id da conta. Nunca e-mail, senha ou token.
+log = logging.getLogger("janine.seguranca")
+
+
+def nome_cookie(nome: str, seguro: bool) -> str:
+    """O prefixo impede que outro site do mesmo domínio crie ou troque o cookie."""
+    return f"__Host-{nome}" if seguro else nome
+
+
+COOKIE_SESSAO = nome_cookie("janine_sessao", obter_config().cookie_seguro)
+COOKIE_CARRINHO = nome_cookie("janine_carrinho", obter_config().cookie_seguro)
 
 DURACAO_SESSAO = {Papel.CLIENTE: timedelta(days=30), Papel.ADMIN: timedelta(hours=12)}
 DURACAO_TOKEN = {
@@ -22,6 +34,8 @@ DURACAO_TOKEN = {
 }
 
 _hasher = PasswordHash.recommended()
+# Cada cálculo ocupa 64 MB. Sem esta fila, acessos simultâneos esgotam a memória do servidor.
+_vagas_hash = BoundedSemaphore(2)
 # Comparado quando o e-mail não existe, para o tempo de resposta não revelar isso.
 _HASH_FALSO = _hasher.hash(secrets.token_urlsafe(16))
 
@@ -39,11 +53,13 @@ def hash_token(token: str) -> str:
 
 
 def gerar_hash_senha(senha: str) -> str:
-    return _hasher.hash(senha)
+    with _vagas_hash:
+        return _hasher.hash(senha)
 
 
 def senha_confere(senha: str, hash_salvo: str | None) -> bool:
-    confere = _hasher.verify(senha, hash_salvo or _HASH_FALSO)
+    with _vagas_hash:
+        confere = _hasher.verify(senha, hash_salvo or _HASH_FALSO)
     return confere and hash_salvo is not None
 
 
@@ -154,6 +170,7 @@ def limitar(db: Session, acao: str, alvo: str, maximo: int, janela: timedelta) -
     )
     if total >= maximo:
         db.rollback()
+        log.warning("limite_atingido acao=%s", acao)
         raise HTTPException(429, "Muitas tentativas. Aguarde alguns minutos e tente de novo.")
     db.add(Tentativa(chave=chave))
     db.commit()
@@ -164,4 +181,15 @@ def limpar_tentativas(db: Session, acao: str, alvo: str) -> None:
 
 
 def ip_do_cliente(request: Request) -> str:
-    return request.client.host if request.client else "desconhecido"
+    """IP usado nos limites. IPv6 é agrupado por /64, a faixa que uma só conexão recebe."""
+    if request.client is None:
+        return "desconhecido"
+    try:
+        ip = ipaddress.ip_address(request.client.host)
+    except ValueError:
+        return request.client.host
+    if ip.version == 4:
+        return str(ip)
+    if ip.ipv4_mapped:
+        return str(ip.ipv4_mapped)
+    return str(ipaddress.ip_network((ip, 64), strict=False))

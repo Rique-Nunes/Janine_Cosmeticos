@@ -16,6 +16,7 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
   CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/saude', timeout=4)"]
 
-# A porta 8000 não é publicada: só o Traefik e o site chegam aqui, por isso os
-# cabeçalhos X-Forwarded-* são confiáveis (o limite de tentativas usa o IP deles).
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*'"]
+# X-Forwarded-For só vale quando vem da rede interna do Docker, onde ficam o Traefik e o
+# site. Assim o IP usado nos limites é o da conexão real, e não um inventado pelo visitante.
+ENV REDES_CONFIAVEIS=127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=$REDES_CONFIAVEIS"]
