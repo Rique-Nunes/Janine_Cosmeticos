@@ -252,3 +252,15 @@ def test_arquivo_que_nao_e_foto(admin, criar_produto, conteudo):
 def test_foto_grande_demais(admin, criar_produto):
     assert enviar(admin, criar_produto(), b"0" * (8 * 1024 * 1024 + 1)).status_code == 413
     assert enviar(admin, criar_produto(), b"0" * (11 * 1024 * 1024)).status_code == 413
+
+
+def test_gerar_produtos_exemplo(admin, visitante):
+    # Reaproveita categoria já existente em vez de falhar com nome repetido.
+    admin.post("/api/admin/categorias", json={"nome": "Maquiagem"})
+    r = admin.post("/api/admin/produtos/exemplos")
+    assert r.status_code == 201, r.text
+    assert admin.get("/api/admin/produtos").json()["total"] == 12
+    assert len(admin.get("/api/admin/categorias").json()) == 5
+    assert visitante.get("/api/produtos").json()["total"] == 12
+    # Não duplica quando já há produtos cadastrados.
+    assert admin.post("/api/admin/produtos/exemplos").status_code == 409

@@ -25,6 +25,7 @@ from app.schemas import (
     DashboardOut,
     EstoqueLinha,
     ImagemOut,
+    Mensagem,
     MovimentacaoIn,
     MovimentacaoOut,
     OrdemImagensIn,
@@ -35,6 +36,7 @@ from app.schemas import (
     ProdutoIn,
 )
 from app.security import Admin, agora, exigir_admin
+from app.seed import popular_exemplos
 from app.services import estoque, imagens
 from app.services.texto import normalizar, slug_unico
 
@@ -245,6 +247,18 @@ def criar_produto(dados: ProdutoIn, admin: Admin, db: Db) -> Produto:
     with db.no_autoflush:
         _aplicar(db, produto, dados, admin)
     return produto
+
+
+@router.post("/produtos/exemplos", status_code=201)
+def gerar_produtos_exemplo(admin: Admin, db: Db) -> Mensagem:
+    """Popula um catálogo de demonstração quando não há produtos cadastrados."""
+    categorias_criadas, produtos_criados = popular_exemplos(db, admin)
+    if produtos_criados == 0:
+        raise HTTPException(
+            409, "Já existem produtos cadastrados. Exclua-os antes de gerar exemplos."
+        )
+    detalhe_cat = f" e {categorias_criadas} categoria(s)" if categorias_criadas else ""
+    return Mensagem(mensagem=f"{produtos_criados} produtos de exemplo{detalhe_cat} criados.")
 
 
 @router.get("/produtos/{produto_id}", response_model=ProdutoAdminOut)

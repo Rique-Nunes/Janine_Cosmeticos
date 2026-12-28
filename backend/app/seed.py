@@ -3,13 +3,14 @@
 import sys
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.orm import Session
 
 from app.config import obter_config
 from app.db import SessaoLocal
-from app.models import Categoria, Produto, TipoMovimentacao, Variacao
+from app.models import Categoria, Produto, TipoMovimentacao, Usuario, Variacao
 from app.services import estoque
-from app.services.texto import gerar_slug, normalizar
+from app.services.texto import gerar_slug, normalizar, slug_unico
 
 CATEGORIAS = [
     ("Maquiagem", "Cor, pele e olhos para todos os dias"),
@@ -152,43 +153,65 @@ PRODUTOS = [
 ]
 
 
+def popular_exemplos(db: Session, responsavel: Usuario | None = None) -> tuple[int, int]:
+    """Cria categorias e produtos de exemplo se ainda não houver produtos ativos/inativos."""
+    db.execute(text("select pg_advisory_xact_lock(hashtextextended('seed_exemplo', 0))"))
+    if db.scalar(select(Produto.id).where(Produto.arquivado_em.is_(None)).limit(1)):
+        return (0, 0)
+
+    categorias: dict[str, Categoria] = {}
+    categorias_criadas = 0
+    for i, (nome, descricao) in enumerate(CATEGORIAS):
+        slug = gerar_slug(nome)
+        existente = db.scalar(
+            select(Categoria).where((Categoria.nome == nome) | (Categoria.slug == slug)).limit(1)
+        )
+        if existente is None:
+            existente = Categoria(
+                nome=nome, slug=slug_unico(db, Categoria, nome), descricao=descricao, ordem=i
+            )
+            db.add(existente)
+            db.flush()
+            categorias_criadas += 1
+        categorias[nome] = existente
+
+    observacao = "Estoque inicial (exemplo)" if responsavel else "Estoque inicial"
+    for categoria, marca, nome, descricao, preco, promocao, destaque, variacoes in PRODUTOS:
+        produto = Produto(
+            categoria=categorias[categoria],
+            nome=nome,
+            slug=slug_unico(db, Produto, nome),
+            marca=marca,
+            descricao=descricao,
+            preco=Decimal(preco),
+            preco_promocional=Decimal(promocao) if promocao else None,
+            preco_compra=(Decimal(preco) / 2).quantize(Decimal("0.01")),
+            destaque=destaque,
+            busca=normalizar(f"{nome} {marca} {descricao}"),
+        )
+        db.add(produto)
+        for rotulo, cor, adicional, saldo in variacoes:
+            variacao = Variacao(
+                produto=produto, nome=rotulo, cor_hex=cor, preco_adicional=Decimal(adicional)
+            )
+            db.add(variacao)
+            db.flush()
+            if saldo:
+                estoque.movimentar(
+                    db, variacao.id, TipoMovimentacao.ENTRADA, saldo, responsavel, observacao
+                )
+    db.commit()
+    return (categorias_criadas, len(PRODUTOS))
+
+
 def main() -> None:
     if obter_config().ambiente == "producao":
         sys.exit("O seed é só para desenvolvimento.")
     with SessaoLocal() as db:
-        if db.scalar(select(Produto.id).limit(1)):
+        categorias_criadas, produtos_criados = popular_exemplos(db)
+        if produtos_criados == 0:
             sys.exit("O banco já tem produtos. Nada foi alterado.")
-        categorias = {
-            nome: Categoria(nome=nome, slug=gerar_slug(nome), descricao=descricao, ordem=i)
-            for i, (nome, descricao) in enumerate(CATEGORIAS)
-        }
-        db.add_all(categorias.values())
-        for categoria, marca, nome, descricao, preco, promocao, destaque, variacoes in PRODUTOS:
-            produto = Produto(
-                categoria=categorias[categoria],
-                nome=nome,
-                slug=gerar_slug(nome),
-                marca=marca,
-                descricao=descricao,
-                preco=Decimal(preco),
-                preco_promocional=Decimal(promocao) if promocao else None,
-                preco_compra=(Decimal(preco) / 2).quantize(Decimal("0.01")),
-                destaque=destaque,
-                busca=normalizar(f"{nome} {marca} {descricao}"),
-            )
-            db.add(produto)
-            for rotulo, cor, adicional, saldo in variacoes:
-                variacao = Variacao(
-                    produto=produto, nome=rotulo, cor_hex=cor, preco_adicional=Decimal(adicional)
-                )
-                db.add(variacao)
-                db.flush()
-                if saldo:
-                    estoque.movimentar(
-                        db, variacao.id, TipoMovimentacao.ENTRADA, saldo, None, "Estoque inicial"
-                    )
-        db.commit()
-    print(f"{len(CATEGORIAS)} categorias e {len(PRODUTOS)} produtos criados.")
+    print(f"{categorias_criadas} categorias e {produtos_criados} produtos criados.")
 
 
 if __name__ == "__main__":
