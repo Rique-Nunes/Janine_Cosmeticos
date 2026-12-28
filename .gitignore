@@ -7,3 +7,6 @@ docker-compose.yml
 
 # O modelo, sem segredos, entra no repositório
 !.env.example
+
+# Relatório interno: lista riscos abertos e o repositório é público
+RELATORIO-SEGURANCA.md
