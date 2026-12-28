@@ -1,5 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
+import fotoVitrine from "@/assets/vitrine-beleza.webp";
 import { ArteProduto } from "@/components/arte-produto";
 import { GradeProdutos } from "@/components/card-produto";
 import { SinalNavegacao } from "@/components/sinal-navegacao";
@@ -14,50 +16,51 @@ export default async function Inicio() {
   // Sem destaques marcados no painel, mostra os mais recentes.
   const vitrine = destaques.total > 0 ? destaques : await lerProdutos({ por_pagina: "8" });
 
-  // Fileiras completas: a vitrine tem 2 ou 4 colunas.
-  const completos = vitrine.itens.length >= 4 ? vitrine.itens.length - (vitrine.itens.length % 4) : vitrine.itens.length;
-
   return (
     <>
-      <section className="overflow-hidden bg-coral">
-        <div className="largura grid items-center gap-8 py-10 md:py-16 lg:grid-cols-[1.100fr_1fr]">
-          <div>
-            <h1 className="text-[clamp(2.750rem,7vw,5.500rem)] leading-[0.950] font-bold tracking-[-0.045em]">
-              Beleza para todas as suas versões
+      <section className="largura pt-5 sm:pt-7">
+        <div className="grid overflow-hidden rounded-[1.75rem] bg-petala md:grid-cols-[0.95fr_1.05fr] md:rounded-[2.25rem]">
+          <div className="self-center p-7 sm:p-10 lg:p-14 xl:p-16">
+            <h1 className="max-w-[12ch] text-[clamp(2.65rem,5.25vw,5rem)] leading-[0.98] font-bold tracking-[-0.055em]">
+              Beleza no seu ritmo
             </h1>
-            <p className="entrar mt-6 max-w-md text-lg [--atraso:80ms]">
-              Maquiagem, cabelos, perfumes, cuidados com a pele e aparelhos, escolhidos para o seu dia a dia.
+            <p className="entrar mt-5 max-w-[36ch] leading-relaxed text-suave sm:text-lg [--atraso:80ms]">
+              Maquiagem, perfumes e cuidados para as pequenas e grandes ocasiões do dia.
             </p>
-            <Link href="/produtos" className="botao botao-escuro group entrar mt-8 [--atraso:160ms]">
-              Ver produtos <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-1" />
-              <SinalNavegacao />
-            </Link>
-          </div>
-          <div aria-hidden className="grid h-64 grid-cols-3 gap-3 md:h-80 lg:h-[26rem]">
-            <ArteProduto categoria="maquiagem" className="brotar h-full w-full rounded-t-[8rem] rounded-b-[2rem] [--atraso:100ms]" />
-            <div className="grid min-h-0 grid-rows-[1fr_1.400fr] gap-3">
-              <ArteProduto categoria="cabelos" className="brotar h-full w-full rounded-full [--atraso:200ms]" />
-              <ArteProduto categoria="aparelhos" className="brotar h-full w-full rounded-cartao [--atraso:300ms]" />
+            <div className="entrar mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 [--atraso:160ms]">
+              <Link href="/produtos" className="botao botao-vinho group">
+                Explorar produtos <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-1" />
+                <SinalNavegacao />
+              </Link>
+              {categorias.length > 0 && (
+                <a href="#categorias" className="group inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-vinho hover:underline">
+                  Ver categorias <ArrowDown aria-hidden className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-y-0.5" />
+                </a>
+              )}
             </div>
-            <ArteProduto categoria="skincare" className="brotar h-full w-full rounded-t-[2rem] rounded-b-[8rem] [--atraso:400ms]" />
+          </div>
+          <div className="relative min-h-56 bg-petala sm:min-h-72 md:min-h-100">
+            <Image src={fotoVitrine} alt="" fill preload sizes="(min-width: 1280px) 630px, (min-width: 768px) 53vw, 100vw" className="object-cover" />
           </div>
         </div>
       </section>
 
       {categorias.length > 0 && (
-        <section className="largura mt-14 md:mt-20">
-          <h2 className="text-3xl md:text-4xl">O que você procura hoje?</h2>
-          <ul className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <section id="categorias" aria-labelledby="titulo-categorias" tabIndex={-1} className="largura faixa-vitrine">
+          <h2 id="titulo-categorias" className="text-3xl md:text-4xl">Explore por categoria</h2>
+          <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {categorias.map((c) => (
-              <li key={c.id} className="surgir last:odd:max-sm:col-span-2">
-                <Link href={`/categoria/${c.slug}`} className="group block">
+              <li key={c.id} className="surgir min-w-0">
+                <Link href={`/categoria/${c.slug}`} className="group flex h-full flex-col overflow-hidden rounded-cartao border border-linha bg-branco transition-colors hover:border-vinho/40">
                   <ArteProduto
                     categoria={c.nome}
                     inteira
-                    className="h-36 w-full rounded-cartao transition-[border-radius] duration-300 group-hover:rounded-[4.500rem] md:h-44"
+                    className="h-28 w-full transition-[filter] group-hover:brightness-105 lg:h-34"
                   />
-                  <span className="mt-3 block font-titulo text-lg font-semibold">{c.nome}</span>
-                  {c.descricao && <span className="block text-sm text-suave">{c.descricao}</span>}
+                  <span className="flex min-h-13 items-center justify-between gap-2 px-3 py-2 font-titulo text-base font-semibold wrap-anywhere sm:px-4 sm:text-lg">
+                    {c.nome}
+                    <ArrowRight aria-hidden className="size-4 shrink-0 text-vinho transition-transform group-hover:translate-x-0.5" />
+                  </span>
                   <SinalNavegacao />
                 </Link>
               </li>
@@ -66,17 +69,17 @@ export default async function Inicio() {
         </section>
       )}
 
-      <section className="largura mt-16 md:mt-24">
+      <section className="largura faixa-vitrine">
         <TituloSecao titulo={destaques.total > 0 ? "Destaques" : "Novidades"} href="/produtos" />
         {vitrine.total > 0 ? (
-          <GradeProdutos produtos={vitrine.itens.slice(0, completos)} quatro />
+          <GradeProdutos produtos={vitrine.itens} quatro />
         ) : (
           <p className="cartao p-8 text-suave">Os produtos chegam em breve. Volte logo!</p>
         )}
       </section>
 
       {ofertas.total > 0 && (
-        <section className="mt-16 bg-areia py-14 md:mt-24 md:py-20">
+        <section className="faixa-vitrine bg-petala/60 py-10 md:py-16">
           <div className="largura">
             <TituloSecao titulo="Ofertas" href="/ofertas" />
             <GradeProdutos produtos={ofertas.itens} quatro />
@@ -91,8 +94,9 @@ function TituloSecao({ titulo, href }: { titulo: string; href: string }) {
   return (
     <div className="mb-7 flex items-end justify-between gap-4">
       <h2 className="text-3xl md:text-4xl">{titulo}</h2>
-      <Link href={href} className="link shrink-0 py-1 text-[0.9375rem]">
-        Ver tudo<span className="sr-only"> em {titulo}</span>
+      <Link href={href} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold text-vinho hover:underline">
+        Ver tudo<span className="sr-only"> em {titulo}</span><ArrowRight aria-hidden className="size-4" />
+        <SinalNavegacao />
       </Link>
     </div>
   );

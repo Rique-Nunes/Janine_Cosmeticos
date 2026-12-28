@@ -74,7 +74,7 @@ export default async function PaginaProduto({ params }: Props) {
         <Galeria nome={produto.nome} imagens={produto.imagens} categoria={produto.categoria.nome} />
         <div className="md:py-4">
           <p className="text-suave">{produto.marca}</p>
-          <h1 className="mt-1 text-4xl lg:text-5xl">{produto.nome}</h1>
+          <h1 className="mt-2 text-3xl wrap-anywhere sm:text-4xl lg:text-5xl">{produto.nome}</h1>
           <Compra key={produto.id} variacoes={produto.variacoes} />
           {loja?.whatsapp && (
             <a

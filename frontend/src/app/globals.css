@@ -14,6 +14,8 @@
   --color-creme: #fdfbf9;
   --color-areia: #f0e8e0;
   --color-linha: #e5d9ce;
+  --color-vinho: #822946;
+  --color-petala: #f7e5e8;
 
   /* Texto secundário e destaque, com contraste AA sobre creme e areia */
   --color-suave: #6f5b51;
@@ -29,7 +31,15 @@
 @layer base {
   html {
     color-scheme: light;
-    scroll-padding-top: 9rem;
+    scroll-padding-top: 12rem;
+
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-behavior: smooth;
+    }
+
+    @media (width >= 48rem) {
+      scroll-padding-top: 9rem;
+    }
   }
 
   body {
@@ -92,6 +102,19 @@
   max-width: 80rem;
   margin-inline: auto;
   padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+
+@utility faixa-vitrine {
+  margin-block-start: clamp(2.75rem, 6vw, 5.25rem);
+}
+
+@utility botao-vinho {
+  background: var(--color-vinho);
+  color: var(--color-branco);
+
+  &:hover:not(:disabled) {
+    background: #672037;
+  }
 }
 
 @utility botao {
@@ -266,6 +289,18 @@
   animation: subir 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) var(--atraso, 0s) backwards;
 }
 
+@utility transicao-pagina {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    animation: aparecer 200ms ease-out;
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0.25;
+  }
+}
+
 @utility brotar {
   animation: brotar 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) var(--atraso, 0s) backwards;
 }
@@ -281,6 +316,10 @@
   }
 
   @media print {
+    animation: none;
+  }
+
+  &:focus-within {
     animation: none;
   }
 }

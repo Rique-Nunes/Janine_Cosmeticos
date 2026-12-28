@@ -7,7 +7,10 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   images: {
-    localPatterns: [{ pathname: "/media/**", search: "" }],
+    localPatterns: [
+      { pathname: "/media/**", search: "" },
+      { pathname: "/_next/static/media/**", search: "" },
+    ],
   },
   turbopack: {
     root: __dirname,

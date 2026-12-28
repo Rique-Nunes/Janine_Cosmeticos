@@ -9,8 +9,8 @@ const TAMANHOS = "(min-width: 1280px) 290px, (min-width: 768px) 33vw, 50vw";
 
 export function CardProduto({ produto }: { produto: ProdutoCard }) {
   return (
-    <article className="group relative flex flex-col">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-cartao bg-areia">
+    <article className="group relative flex h-full min-w-0 flex-col rounded-cartao border border-linha bg-branco transition-[border-color,box-shadow] hover:border-vinho/30 hover:shadow-md">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-t-[calc(var(--radius-cartao)-1px)] bg-areia">
         {produto.imagem ? (
           <Image
             src={produto.imagem}
@@ -28,31 +28,33 @@ export function CardProduto({ produto }: { produto: ProdutoCard }) {
         {produto.esgotado ? (
           <Selo className="bg-branco text-cacau">Esgotado</Selo>
         ) : (
-          produto.preco_original && <Selo className="bg-coral text-cacau">Oferta</Selo>
+          produto.preco_original && <Selo className="bg-vinho text-branco">Oferta</Selo>
         )}
       </div>
-      <p className="mt-3 text-sm text-suave">{produto.marca}</p>
-      <h3 className="mt-0.5 font-sans text-base font-medium tracking-normal">
-        <Link
-          href={`/produto/${produto.slug}`}
-          className="after:absolute after:inset-0 after:rounded-cartao focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-brasa"
-        >
-          {produto.nome}
-          <SinalNavegacao />
-        </Link>
-      </h3>
-      <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
-        <span className="font-semibold">
-          {produto.a_partir_de && <span className="text-sm font-normal text-suave">a partir de </span>}
-          {reais(produto.preco)}
-        </span>
-        {produto.preco_original && (
-          <s className="text-sm text-suave">
-            <span className="sr-only">Preço anterior: </span>
-            {reais(produto.preco_original)}
-          </s>
-        )}
-      </p>
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
+        <p className="text-xs font-medium text-suave wrap-anywhere sm:text-sm">{produto.marca}</p>
+        <h3 className="mt-1 font-sans text-sm leading-snug font-semibold tracking-normal wrap-anywhere sm:text-base">
+          <Link
+            href={`/produto/${produto.slug}`}
+            className="after:absolute after:inset-0 after:rounded-cartao focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-brasa"
+          >
+            {produto.nome}
+            <SinalNavegacao />
+          </Link>
+        </h3>
+        <p className="mt-auto flex flex-wrap items-baseline gap-x-2 pt-3">
+          <span className="font-semibold">
+            {produto.a_partir_de && <span className="text-sm font-normal text-suave">a partir de </span>}
+            {reais(produto.preco)}
+          </span>
+          {produto.preco_original && (
+            <s className="text-sm text-suave">
+              <span className="sr-only">Preço anterior: </span>
+              {reais(produto.preco_original)}
+            </s>
+          )}
+        </p>
+      </div>
     </article>
   );
 }
@@ -68,9 +70,9 @@ function Selo({ className, children }: { className: string; children: React.Reac
 /** Com `quatro`, usa 2 ou 4 colunas, para vitrines de 4 ou 8 itens não deixarem buracos. */
 export function GradeProdutos({ produtos, quatro = false }: { produtos: ProdutoCard[]; quatro?: boolean }) {
   return (
-    <ul className={`grid grid-cols-2 gap-x-4 gap-y-9 md:gap-x-6 ${quatro ? "lg:grid-cols-4" : "md:grid-cols-3 xl:grid-cols-4"}`}>
+    <ul className={`grid grid-cols-2 gap-3 sm:gap-5 ${quatro ? "md:grid-cols-3 lg:grid-cols-4" : "md:grid-cols-3 xl:grid-cols-4"}`}>
       {produtos.map((p) => (
-        <li key={p.id} className="surgir">
+        <li key={p.id} className="surgir min-w-0">
           <CardProduto produto={p} />
         </li>
       ))}

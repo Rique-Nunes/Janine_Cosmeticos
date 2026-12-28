@@ -100,14 +100,14 @@ export async function Catalogo({
 
   return (
     <div className="group/catalogo largura pt-10 md:pt-14">
-      <h1 className="text-4xl md:text-5xl">
+      <h1 className="text-3xl wrap-anywhere sm:text-4xl md:text-5xl">
         {filtros.busca ? <>Resultados para “{filtros.busca}”</> : titulo}
       </h1>
       {!filtros.busca && descricao && <p className="mt-3 text-lg text-suave">{descricao}</p>}
 
-      <div className="mt-8 grid gap-x-10 gap-y-6 lg:grid-cols-[15rem_1fr]">
+      <div className="mt-8 grid gap-x-10 gap-y-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
         <FiltrosLaterais key={`lateral ${naUrl}`} {...propsFiltros} />
-        <div>
+        <div className="min-w-0">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <p role="status" className="text-suave max-lg:order-last max-lg:w-full">
               {plural(resultado.total, "produto", "produtos")}

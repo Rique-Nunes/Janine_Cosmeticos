@@ -74,14 +74,14 @@ export function Cabecalho({ categorias }: { categorias: Categoria[] }) {
         </Link>
       </div>
 
-      <nav aria-label="Categorias" className="largura hidden md:block">
-        <ul className="-mx-3 flex flex-wrap pb-2">
+      <nav aria-label="Categorias" className="largura overflow-x-auto [scrollbar-color:var(--color-linha)_transparent] [scrollbar-width:thin]">
+        <ul className="flex w-max items-center gap-1 pt-0.5 pb-2">
           {links.map((l) => (
             <li key={l.href}>
               <Link
                 href={l.href}
                 aria-current={caminho === l.href ? "page" : undefined}
-                className="block rounded-full px-3 py-2 text-[0.9375rem] transition-colors hover:bg-areia aria-[current=page]:bg-cacau aria-[current=page]:text-branco"
+                className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap transition-colors hover:bg-areia aria-[current=page]:bg-petala aria-[current=page]:text-vinho"
               >
                 {l.rotulo}
                 <SinalNavegacao />
@@ -142,7 +142,6 @@ function Busca({ inicial = "" }: { inicial?: string }) {
   // Formulário GET comum: funciona mesmo antes do JavaScript carregar.
   return (
     <form action="/produtos" role="search" className="relative">
-      <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-suave" />
       <input
         type="search"
         name="busca"
@@ -151,9 +150,12 @@ function Busca({ inicial = "" }: { inicial?: string }) {
         defaultValue={inicial}
         enterKeyHint="search"
         aria-label="Buscar produtos"
-        placeholder="Buscar batom, secador, shampoo…"
-        className="entrada rounded-full pl-12"
+        placeholder="Buscar na loja"
+        className="entrada rounded-full border-linha bg-branco pr-14 pl-4"
       />
+      <button type="submit" aria-label="Pesquisar" className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-full text-vinho transition-colors hover:bg-petala">
+        <Search aria-hidden className="size-5" />
+      </button>
     </form>
   );
 }

@@ -125,7 +125,7 @@ export function Compra({ variacoes }: { variacoes: Variacao[] }) {
         <button
           type="submit"
           disabled={esgotado || enviando}
-          className="botao botao-coral flex-1 px-3 whitespace-nowrap md:min-h-13"
+          className="botao botao-vinho flex-1 px-3 whitespace-nowrap md:min-h-13"
         >
           {adicionado ? (
             <Check aria-hidden className="pular size-5" />

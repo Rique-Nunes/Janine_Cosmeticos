@@ -17,7 +17,7 @@ export const viewport: Viewport = { themeColor: "#382820" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${texto.variable} ${titulo.variable}`}>
+    <html lang="pt-BR" data-scroll-behavior="smooth" className={`${texto.variable} ${titulo.variable}`}>
       <body className="flex min-h-dvh flex-col font-sans">{children}</body>
     </html>
   );

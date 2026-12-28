@@ -25,7 +25,15 @@ python -m venv .venv
 
 E na pasta `frontend`: `npm ci`.
 
-No dia a dia, em dois terminais:
+No dia a dia, você pode subir tudo com um único comando na raiz:
+
+```powershell
+.\dev.ps1
+```
+
+Outras opções úteis: `.\dev.ps1 -Setup` (primeira vez: deps, banco, seed e admin), `-Janelas` (logs separados), `-Abrir` (abre o navegador), `-Status` e `-Parar`.
+
+Ou, manualmente em dois terminais:
 
 ```powershell
 # pasta backend
