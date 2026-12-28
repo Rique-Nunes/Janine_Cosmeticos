@@ -73,6 +73,8 @@ O `docker-compose.yml` da VPS contém outros projetos e fica fora do Git. Edite-
 
 ### 1. Banco no PostgreSQL compartilhado
 
+Atalho: `sudo bash /opt/janine-cosmeticos/backend/scripts/preparar_vps.sh` faz os passos 1 e 2. À mão:
+
 Gere uma senha só com letras e números (`openssl rand -hex 24`), porque ela também entra em uma URL. Abra o `psql` com o usuário administrador do servidor:
 
 ```bash
@@ -119,6 +121,12 @@ No `docker-compose.yml`, troque `janine-db` e `janine-cosmeticos` por:
       - postgres
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    pids_limit: 200
+    tmpfs:
+      - /tmp:size=64m
     env_file:
       - ${JANINE_PATH:-/opt/janine-cosmeticos}/backend/.env.production
     volumes:
@@ -131,6 +139,13 @@ No `docker-compose.yml`, troque `janine-db` e `janine-cosmeticos` por:
       - traefik.http.routers.janine-api.tls=true
       - traefik.http.routers.janine-api.tls.certresolver=mytlschallenge
       - traefik.http.services.janine-api.loadbalancer.server.port=8000
+      - traefik.http.routers.janine-api.middlewares=janine-ritmo,janine-simultaneos
+      # Primeira barreira contra excesso de acessos. O código tem limites próprios, por ação.
+      - traefik.http.middlewares.janine-ritmo.ratelimit.average=30
+      - traefik.http.middlewares.janine-ritmo.ratelimit.burst=120
+      - traefik.http.middlewares.janine-ritmo.ratelimit.sourcecriterion.ipstrategy.ipv6subnet=64
+      - traefik.http.middlewares.janine-simultaneos.inflightreq.amount=40
+      - traefik.http.middlewares.janine-simultaneos.inflightreq.sourcecriterion.ipstrategy.ipv6subnet=64
     deploy:
       resources:
         limits:
@@ -151,6 +166,13 @@ No `docker-compose.yml`, troque `janine-db` e `janine-cosmeticos` por:
       - janine-api
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    pids_limit: 200
+    tmpfs:
+      - /tmp:size=16m
+      - /app/.next/cache:uid=1000,gid=1000,size=128m
     labels:
       - traefik.enable=true
       - traefik.http.routers.janine-site.rule=Host(`janine-cosmeticos.symbionlab.com.br`)
@@ -159,6 +181,7 @@ No `docker-compose.yml`, troque `janine-db` e `janine-cosmeticos` por:
       - traefik.http.routers.janine-site.tls=true
       - traefik.http.routers.janine-site.tls.certresolver=mytlschallenge
       - traefik.http.routers.janine-site.service=janine-site
+      - traefik.http.routers.janine-site.middlewares=janine-ritmo,janine-simultaneos
       - traefik.http.services.janine-site.loadbalancer.server.port=3000
       # Segundo domínio: redireciona para o principal
       - traefik.http.routers.janine-outro.rule=Host(`janine-cosmeticos.symbion.com.br`)
@@ -197,7 +220,13 @@ As tabelas são criadas quando a API inicia. Crie então o primeiro administrado
 docker exec -it janine-api python -m app.cli criar-admin --nome "Janine" --email EMAIL_DA_CLIENTE
 ```
 
-O mesmo comando troca a senha de um administrador existente.
+O mesmo comando troca a senha de um administrador existente. A senha precisa de ao menos 12 caracteres.
+
+No primeiro acesso, ative a verificação em duas etapas em **Loja > Segurança do seu acesso**. Para quem perder o celular e os códigos de recuperação:
+
+```bash
+docker exec -it janine-api python -m app.cli desativar-2fa --email EMAIL_DA_CLIENTE
+```
 
 **Para voltar atrás:** restaure a cópia do `docker-compose.yml`, pare `janine-api` e `janine-site` e inicie os contêineres antigos com `docker start janine-db janine-cosmeticos`.
 
@@ -209,6 +238,13 @@ São duas partes: o banco `janine` e o volume `janine_media`, que guarda as foto
 docker exec postgres-vdb sh -c 'pg_dump -U "$POSTGRES_USER" -Fc janine' > janine-$(date +%F).dump
 docker exec janine-api tar -C /srv -cf - media > janine-media-$(date +%F).tar
 ```
+
+## Segurança
+
+- **Limites por IP.** A API aceita, por minuto, 300 leituras, 60 buscas e 60 escritas ([`limites.py`](backend/app/limites.py)); o site, 600 páginas ([`limite.ts`](frontend/src/lib/limite.ts)). Login, cadastro e e-mails têm limites menores. As contagens gerais ficam na memória: rode **um** processo de cada.
+- **Quem está atrás do proxy.** A API só acredita em `X-Forwarded-For` vindo da rede interna (`REDES_CONFIAVEIS`, no Dockerfile). Com Cloudflare na frente, inclua as redes dela em `forwardedHeaders.trustedIPs` do Traefik; sem isso, todos os visitantes contam como um só IP.
+- **Registro.** `docker logs janine-api 2>&1 | grep janine.seguranca` mostra logins recusados, bloqueios e trocas de senha, sem e-mails.
+- **Scripts de terceiros** (chat, métricas, pagamento) são barrados pela CSP até entrarem em [`proxy.ts`](frontend/src/proxy.ts).
 
 ## Testar com Docker, sem Traefik
 

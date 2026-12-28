@@ -6,6 +6,7 @@ services:
   banco:
     image: postgres:16-alpine
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
     environment:
       POSTGRES_USER: janine
       POSTGRES_DB: janine
@@ -22,6 +23,13 @@ services:
   api:
     build: ./backend
     restart: unless-stopped
+    # Sem poderes de sistema e com disco somente leitura: só media e /tmp aceitam gravação.
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 200
+    mem_limit: 512m
     depends_on:
       banco:
         condition: service_healthy
@@ -43,6 +51,14 @@ services:
         NEXT_PUBLIC_URL_SITE: ${URL_PUBLICA:-http://localhost:8080}
         API_INTERNAL_URL: http://api:8000
     restart: unless-stopped
+    read_only: true
+    # O cache das imagens otimizadas é refeito quando o contêiner reinicia.
+    # Com tamanho máximo, porque tmpfs ocupa a memória do contêiner.
+    tmpfs: ["/tmp:size=16m", "/app/.next/cache:uid=1000,gid=1000,size=128m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 200
+    mem_limit: 512m
     depends_on:
       api:
         condition: service_healthy

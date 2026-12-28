@@ -46,40 +46,87 @@ if [[ -f "$ENV_FILE" && "$RECRIAR_ENV" == false ]]; then
   exit 0
 fi
 
+# Lê uma chave do arquivo atual, para não perder o que já foi preenchido nele.
+valor_atual() {
+  [[ -f "$ENV_FILE" ]] || return 0
+  sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1
+}
+
+consultar() {
+  docker exec -i "$CONTAINER_PG" sh -c \
+    'psql -v ON_ERROR_STOP=1 -At -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<<"$1"
+}
+
+# Trocar a senha de um usuário que já existe pode derrubar outro projeto do servidor.
+PRIVILEGIADO="$(consultar "SELECT rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication FROM pg_roles WHERE rolname = '$DB_USER';")"
+if [[ "$PRIVILEGIADO" == "t" ]]; then
+  echo "Erro: o usuário '$DB_USER' já existe e tem poderes de administração. Escolha outro DB_USER." >&2
+  exit 1
+fi
+if [[ "$PRIVILEGIADO" == "f" && "$RECRIAR_ENV" == false ]]; then
+  echo "Erro: o usuário '$DB_USER' já existe neste servidor. Se ele é mesmo da Janine, rode" >&2
+  echo "com --recriar-env para gerar uma senha nova." >&2
+  exit 1
+fi
+
 # Só letras e números (hex): seguro tanto na URL quanto no SQL.
 SENHA="$(openssl rand -hex 24)"
 
 echo "==> Garantindo role '$DB_USER' e banco '$DB_NAME' em '$CONTAINER_PG'..."
-docker exec -i "$CONTAINER_PG" sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<SQL
+# As duas primeiras linhas evitam que a senha vá para o log do PostgreSQL.
+consultar "SET log_statement = 'none';
+SET log_min_error_statement = 'panic';
+
 SELECT format('CREATE ROLE %I LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE', '$DB_USER')
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$DB_USER') \gexec
 
-ALTER ROLE "$DB_USER" WITH PASSWORD '$SENHA';
+ALTER ROLE \"$DB_USER\" WITH PASSWORD '$SENHA';
 
 SELECT format('CREATE DATABASE %I OWNER %I', '$DB_NAME', '$DB_USER')
 WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = '$DB_NAME') \gexec
 
-REVOKE ALL ON DATABASE "$DB_NAME" FROM PUBLIC;
-SQL
-
-echo "==> Testando conexão com o novo banco..."
-docker exec -i -e PGPASSWORD="$SENHA" "$CONTAINER_PG" \
-  psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$DB_USER" -d "$DB_NAME" -c "SELECT current_database(), current_user;" >/dev/null
+REVOKE ALL ON DATABASE \"$DB_NAME\" FROM PUBLIC;" >/dev/null
 
 echo "==> Gravando '$ENV_FILE' (permissão 600)..."
-(
-  umask 077
-  cat >"$ENV_FILE" <<ENV
+# Gravado antes do teste: a senha já mudou no banco e não pode se perder se algo falhar.
+REMETENTE="$(valor_atual EMAIL_REMETENTE)"
+RESEND="$(valor_atual RESEND_API_KEY)"
+GOOGLE_ID="$(valor_atual GOOGLE_CLIENT_ID)"
+GOOGLE_SEGREDO="$(valor_atual GOOGLE_CLIENT_SECRET)"
+umask 077
+if [[ -f "$ENV_FILE" ]]; then
+  COPIA="$ENV_FILE.$(date +%Y%m%d-%H%M%S)"
+  cp "$ENV_FILE" "$COPIA"
+  echo "    Cópia do anterior em '$COPIA'."
+fi
+cat >"$ENV_FILE" <<ENV
 AMBIENTE=producao
 DATABASE_URL=postgresql+psycopg://$DB_USER:$SENHA@postgres:5432/$DB_NAME
 URL_PUBLICA=$URL_PUBLICA
-RESEND_API_KEY=
-EMAIL_REMETENTE=Janine Cosméticos <nao-responda@DOMINIO_VERIFICADO>
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
+RESEND_API_KEY=$RESEND
+EMAIL_REMETENTE=${REMETENTE:-Janine Cosméticos <nao-responda@DOMINIO_VERIFICADO>}
+GOOGLE_CLIENT_ID=$GOOGLE_ID
+GOOGLE_CLIENT_SECRET=$GOOGLE_SEGREDO
 ENV
-)
 chmod 600 "$ENV_FILE"
+
+# A senha entra pela entrada padrão: em argumentos ela apareceria na lista de processos.
+# O teste usa o IP do contêiner porque, em 127.0.0.1, a imagem oficial não confere a senha.
+conectar() {
+  docker exec -i "$CONTAINER_PG" sh -c '
+    read -r PGPASSWORD; export PGPASSWORD
+    psql -v ON_ERROR_STOP=1 -h "$(hostname -i | cut -d" " -f1)" -U "$1" -d "$2" -c "SELECT 1"
+  ' sh "$DB_USER" "$DB_NAME" <<<"$1" >/dev/null 2>&1
+}
+
+echo "==> Testando a senha nova..."
+if ! conectar "$SENHA"; then
+  echo "Erro: o banco recusou a senha nova. O arquivo foi gravado; veja 'docker logs $CONTAINER_PG'." >&2
+  exit 1
+fi
+if conectar "senha-errada"; then
+  echo "Aviso: este PostgreSQL aceita conexões da rede sem conferir a senha. Revise o pg_hba.conf." >&2
+fi
 
 if [[ "$(id -u)" -eq 0 ]] && id "$DEPLOY_USER" >/dev/null 2>&1; then
   chown "$DEPLOY_USER:$DEPLOY_USER" "$ENV_FILE"

@@ -1,0 +1,2 @@
+# Scripts que rodam no Linux: quebra de linha do Windows impede a execução.
+*.sh text eol=lf
